@@ -4,3 +4,6 @@
 # Server tools for iMac
 brew "syncthing"
 brew "tailscale"
+
+# Terminal multiplexer for coding agents
+brew "herdr"
