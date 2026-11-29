@@ -84,16 +84,6 @@
         ]
       }
     ],
-    "StopFailure": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"/Users/hu/.config/iterm2/it2\" handle-agent-hook"
-          }
-        ]
-      }
-    ],
     "SubagentStop": [
       {
         "hooks": [
