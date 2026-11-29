@@ -29,8 +29,8 @@ if test ! -z $ZO_CMD
     end
 end
 
-# Setup completions once first
-__z_complete
+# Setup completions once first (if z plugin is installed)
+type -q __z_complete; and __z_complete
 
 function __z_on_variable_pwd --on-variable PWD
     __z_add

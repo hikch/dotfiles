@@ -40,7 +40,7 @@ test -e /Users/hu/.iterm2_shell_integration.fish ; and source /Users/hu/.iterm2_
 test -e ~/bin ; and set -gx PATH ~/bin $PATH
 
 # Docker Desktop
-source /Users/hu/.docker/init-fish.sh || true # Added by Docker Desktop
+test -f /Users/hu/.docker/init-fish.sh; and source /Users/hu/.docker/init-fish.sh
 
 # Ollama configuration for Tailscale-only access (client side)
 set -gx OLLAMA_HOST "imac-2020:11434"
