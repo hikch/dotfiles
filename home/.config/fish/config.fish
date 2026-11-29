@@ -62,8 +62,8 @@ if which brew > /dev/null 2>&1
 end
 
 # Devbox
-if which devbox > /dev/null 2>&1
-    devbox global shellenv --init-hook | source
+if type -q devbox
+    devbox global shellenv | source
 end
 
 # Added by LM Studio CLI (lms)
