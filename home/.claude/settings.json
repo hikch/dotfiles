@@ -9,7 +9,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/hu/.config/iterm2/it2\" handle-agent-hook"
+            "command": "test -x /Users/hu/.config/iterm2/it2 && /Users/hu/.config/iterm2/it2 handle-agent-hook || true"
           }
         ]
       }
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/hu/.config/iterm2/it2\" handle-agent-hook"
+            "command": "test -x /Users/hu/.config/iterm2/it2 && /Users/hu/.config/iterm2/it2 handle-agent-hook || true"
           }
         ]
       }
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/hu/.config/iterm2/it2\" handle-agent-hook"
+            "command": "test -x /Users/hu/.config/iterm2/it2 && /Users/hu/.config/iterm2/it2 handle-agent-hook || true"
           }
         ]
       }
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/hu/.config/iterm2/it2\" handle-agent-hook"
+            "command": "test -x /Users/hu/.config/iterm2/it2 && /Users/hu/.config/iterm2/it2 handle-agent-hook || true"
           }
         ]
       }
@@ -49,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/hu/.config/iterm2/it2\" handle-agent-hook"
+            "command": "test -x /Users/hu/.config/iterm2/it2 && /Users/hu/.config/iterm2/it2 handle-agent-hook || true"
           }
         ]
       }
@@ -59,7 +59,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/hu/.config/iterm2/it2\" handle-agent-hook"
+            "command": "test -x /Users/hu/.config/iterm2/it2 && /Users/hu/.config/iterm2/it2 handle-agent-hook || true"
           }
         ]
       },
@@ -79,7 +79,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/hu/.config/iterm2/it2\" handle-agent-hook"
+            "command": "test -x /Users/hu/.config/iterm2/it2 && /Users/hu/.config/iterm2/it2 handle-agent-hook || true"
           }
         ]
       }
@@ -89,7 +89,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/hu/.config/iterm2/it2\" handle-agent-hook"
+            "command": "test -x /Users/hu/.config/iterm2/it2 && /Users/hu/.config/iterm2/it2 handle-agent-hook || true"
           }
         ]
       }
@@ -99,7 +99,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/hu/.config/iterm2/it2\" handle-agent-hook"
+            "command": "test -x /Users/hu/.config/iterm2/it2 && /Users/hu/.config/iterm2/it2 handle-agent-hook || true"
           }
         ]
       }
