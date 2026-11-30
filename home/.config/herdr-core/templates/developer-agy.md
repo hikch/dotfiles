@@ -1,7 +1,7 @@
 ---
 name: developer-agy
-description: Developer (Antigravity CLI, accept-edits; session-only allow rules for python3, hc send and role files) - implements to SPEC; reports with hc send.
-command: agy --mode accept-edits --settings "{\"permissions\":{\"allow\":[\"command(python3)\",\"command(hc send)\",\"read_file($HOME/.config/herdr-core/roles)\",\"read_file($(realpath ~/.config/herdr-core/roles))\"]}}"
+description: Developer (Antigravity CLI, accept-edits; session-only allow rules for python3, node, hc send and role files) - implements to SPEC; reports with hc send.
+command: agy --mode accept-edits --settings "{\"permissions\":{\"allow\":[\"command(python3)\",\"command(node)\",\"command(hc send)\",\"read_file($HOME/.config/herdr-core/roles)\",\"read_file($(realpath ~/.config/herdr-core/roles))\"]}}"
 ---
 最初に `~/.config/herdr-core/roles/developer.md` を読み、その役割定義に従ってください。読めない場合は作業を始めずに、その旨を報告してください。
 報告の先頭には `[role: developer]` と書いてください。
