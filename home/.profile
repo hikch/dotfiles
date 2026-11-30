@@ -28,6 +28,14 @@ if command -v devbox >/dev/null 2>&1; then
   eval "$(devbox global shellenv --init-hook)"
 fi
 
+# User bin (same as config.fish; also lets Herdr App find ~/bin/hc-chief)
+if [ -d "$HOME/bin" ]; then
+  case ":$PATH:" in
+    *":$HOME/bin:"*) ;;
+    *) export PATH="$HOME/bin:$PATH" ;;
+  esac
+fi
+
 
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:/Users/hu/.lmstudio/bin"
