@@ -28,6 +28,13 @@ if command -v devbox >/dev/null 2>&1; then
   eval "$(devbox global shellenv)"
 fi
 
+# Intel Macs (Homebrew in /usr/local): Nixpkgs dropped x86_64-darwin, so devbox
+# packages are frozen there and current CLIs come from Homebrew. Let Homebrew
+# win over the frozen devbox copies (dotfiles#6).
+if [ "${HOMEBREW_PREFIX:-}" = "/usr/local" ]; then
+  export PATH="/usr/local/bin:$PATH"
+fi
+
 # User bin (same as config.fish; also lets Herdr App find ~/bin/hc-chief)
 if [ -d "$HOME/bin" ]; then
   case ":$PATH:" in
