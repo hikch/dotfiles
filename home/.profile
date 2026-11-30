@@ -25,7 +25,7 @@ fi
 
 # Devbox global shellenv (if installed)
 if command -v devbox >/dev/null 2>&1; then
-  eval "$(devbox global shellenv --init-hook)"
+  eval "$(devbox global shellenv)"
 fi
 
 # User bin (same as config.fish; also lets Herdr App find ~/bin/hc-chief)

@@ -226,3 +226,7 @@ Simple journal-style decisions for this dotfiles repository.
   - `home/.profile`: `~/bin` is now prepended to PATH for zsh/bash login shells too (fish already had it). Herdr App checks and launches menu agents through the login shell (zsh here); without it `hc-chief` was reported as not installed and hidden from the menu.
   - Dropped: a "New Chief space" palette mod (first a custom folder dialog, then a direct `space.new` entry plus the system folder picker). Herdr is best treated as a multi-purpose terminal: make a space as usual (Cmd+N) and add the Chief tab from the + menu. A dedicated "space with a Chief" command added little.
   - Model selection stays with the default model (switch with `/model`), by decision.
+
+## 2026-11-30
+
+- **Devbox `--init-hook` dropped from `.profile` (2026-11-30)**: `devbox global shellenv --init-hook` only adds `. .devbox/gen/scripts/.hooks.sh`, which ran the nodejs plugin's `setup-corepack.mjs` (a no-op: `DEVBOX_COREPACK_ENABLED` is set in no shell) and the global `init_hook` `echo 'Welcome to devbox!' > /dev/null` (the `devbox init` template, unchanged since the 2025-04-15 Nix→Devbox move). Fish had already dropped the flag (`bd7c181`, devbox issue #2480: fish sources the POSIX hook script and fails), so zsh/bash now match fish, and the no-op `init_hook` is removed from the global `devbox.json`. To use Corepack or a real init hook later, re-add `--init-hook` in `.profile` (zsh/bash only) or set the needed variables directly.
