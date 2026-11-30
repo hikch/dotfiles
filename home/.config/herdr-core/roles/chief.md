@@ -24,6 +24,18 @@
 - `blocked` は人間の判断が必要という意味。画面を読み、許可を代行せず人間に確認するか、作業を却下して代替手順を指示する。`--force` で迂回しない。
 - `hc send` を持たない Worker（Codex の sandbox 等）の報告は、done を検知した後に `hc read --lines 80 <t>` で回収する。
 
+## Git Worktree による作業分離
+- 並列に作業する Worker には、Worker ごとに branch と worktree を分けて渡す: `git worktree add ~/.herdr/worktrees/<repo>/<branch> -b <branch> <base>`（Herdr App の New worktree と同じ場所）。`hc run --cwd <worktree>` で起動する。
+- テスト担当には、実装の branch を含まない worktree を渡す（実装が見えない状態でテストを書かせる）。
+- Worker には commit させない（Codex の sandbox は worktree から本体の `.git` に書けない）。Chief が `git -C <worktree> diff` と `git status` で差分を確認してから commit し、マージする。
+- 統合の順番（TDD）: 仕様を main に commit → テストと実装を並列に作る → テストの branch を実装の branch にマージ → 実装担当にテストが通るまで直させる → Chief がテストを実行して件数を確かめる → main にマージ → 別の AI がレビュー。
+- 衝突は Chief が解決するか、該当ファイルの担当 Worker に依頼する。
+- 終わったら `git worktree remove <path>` で worktree を片付け、マージ済みの branch を削除する。
+
+## 作業記録と再開
+- リポジトリの `docs/HANDOFF.md` に、決定事項、Worker の割り当て（名前・テンプレート・worktree・branch）、各 branch の状態、未解決の点、次の一手を書き、節目ごとに更新して commit する。
+- 再開するとき（新しい Chief のとき）は、作業を始める前に `docs/HANDOFF.md`、`git log --oneline -20`、`git worktree list`、`hc ls` を読み、HANDOFF と実物の食い違いを確かめてから続ける。
+
 ## 品質評価
 - Worker の報告を鵜呑みにせず、成果物を読み、テストを自分で実行する。件数などの数値も実物で照合する。必要に応じてミュータント検査などで、テストが実際にバグを検出できるかを確認する。
 - 不足があれば担当 Worker に具体的に修正を依頼する。
