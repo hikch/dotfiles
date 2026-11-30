@@ -35,6 +35,15 @@ if [ "${HOMEBREW_PREFIX:-}" = "/usr/local" ]; then
   export PATH="/usr/local/bin:$PATH"
 fi
 
+# ~/.local/bin (herdr-core's hc, uv tools). Agents started by hc need `hc` on
+# PATH; terminals on another machine only get it from the login profile.
+if [ -d "$HOME/.local/bin" ]; then
+  case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin:$PATH" ;;
+  esac
+fi
+
 # User bin (same as config.fish; also lets Herdr App find ~/bin/hc-chief)
 if [ -d "$HOME/bin" ]; then
   case ":$PATH:" in

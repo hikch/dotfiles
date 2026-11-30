@@ -36,6 +36,9 @@ which pip > /dev/null; and set -gx PIP_DOWNLOAD_CACHE ~/.cache/pip
 # iTerm
 test -e /Users/hu/.iterm2_shell_integration.fish ; and source /Users/hu/.iterm2_shell_integration.fish ; or true
 
+# ~/.local/bin (herdr-core's hc, uv tools); hc-started agents need `hc` on PATH
+test -d ~/.local/bin ; and fish_add_path --global --prepend ~/.local/bin
+
 # user bin
 test -e ~/bin ; and set -gx PATH ~/bin $PATH
 
