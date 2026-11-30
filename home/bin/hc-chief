@@ -1,0 +1,30 @@
+#!/bin/sh
+# hc-chief: start the Chief interactively in this terminal.
+# The launch command and the first prompt come from the hc template
+# (~/.config/herdr-core/templates/chief.md), so the template stays the
+# single source of truth for both `hc run chief` and the Herdr App menus.
+# Extra arguments are passed to the agent command before the prompt.
+set -eu
+
+template="${HC_CHIEF_TEMPLATE:-$HOME/.config/herdr-core/templates/chief.md}"
+
+if [ ! -r "$template" ]; then
+	echo "hc-chief: cannot read template: $template" >&2
+	exit 1
+fi
+
+# command: line inside the leading frontmatter block
+cmd=$(awk 'NR == 1 && $0 != "---" { exit } /^---$/ { n++; if (n == 2) exit; next } n == 1 && /^command:/ { sub(/^command:[ \t]*/, ""); print; exit }' "$template")
+# body: everything after the closing ---
+body=$(awk 'n >= 2 { print; next } /^---$/ { n++ }' "$template")
+
+if [ -z "$cmd" ]; then
+	echo "hc-chief: no command in template: $template" >&2
+	exit 1
+fi
+
+if [ -n "$body" ]; then
+	eval "exec $cmd \"\$@\" -- \"\$body\""
+else
+	eval "exec $cmd \"\$@\""
+fi

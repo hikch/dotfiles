@@ -44,5 +44,9 @@
 .config/herdr-core/templates
 .config/herdr-core/roles
 
+# Herdr App: Chief entry for the + menu (tab bar)
+# (~/.config/herdr-app itself stays a real directory: the app writes state there)
+.config/herdr-app/programs.json
+
 # Tailscale monitor configuration
 .config/tailscale-monitor
