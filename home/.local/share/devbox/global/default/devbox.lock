@@ -527,6 +527,44 @@
         }
       }
     },
+    "github-copilot-cli@latest": {
+      "last_modified": "2026-11-28T20:25:06Z",
+      "resolved": "github:NixOS/nixpkgs/9de57ddbd4f8f6001f08020a2db0187e2e499888#github-copilot-cli",
+      "source": "devbox-search",
+      "version": "1.0.114",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/iy7pkgscrm61ny6xaxh62x0xlrf2yrql-github-copilot-cli-1.0.114",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/iy7pkgscrm61ny6xaxh62x0xlrf2yrql-github-copilot-cli-1.0.114"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/lkai5bjdw1ahxc758dwc8fw59mdj9031-github-copilot-cli-1.0.114",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/lkai5bjdw1ahxc758dwc8fw59mdj9031-github-copilot-cli-1.0.114"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/sfjzayi3kxmz1l8g1hgspgbg7wpzykaw-github-copilot-cli-1.0.114",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/sfjzayi3kxmz1l8g1hgspgbg7wpzykaw-github-copilot-cli-1.0.114"
+        }
+      }
+    },
     "github:NixOS/nixpkgs/nixpkgs-unstable": {
       "last_modified": "2026-11-22T18:15:35Z",
       "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356?lastModified=1795371335&narHash=sha256-oa2P5WZer1A4wuhatl92JyHHEjrrOdIyuvTuI5LUi9Q%3D"

@@ -26,7 +26,8 @@
     "codex":                           "latest",
     "gitleaks":                        "latest",
     "nodejs_22":                       "latest",
-    "google-cloud-sql-proxy":          "latest"
+    "google-cloud-sql-proxy":          "latest",
+    "github-copilot-cli":              "latest"
   },
   "shell": {
     "scripts": {
