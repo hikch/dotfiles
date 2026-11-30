@@ -66,6 +66,12 @@ if type -q devbox
     devbox global shellenv | source
 end
 
+# Intel Macs (Homebrew in /usr/local): devbox packages are frozen there
+# (Nixpkgs dropped x86_64-darwin), so Homebrew's current CLIs win (dotfiles#6)
+if test "$HOMEBREW_PREFIX" = /usr/local
+    fish_add_path --global --move --prepend /usr/local/bin
+end
+
 # Added by LM Studio CLI (lms)
 set -gx PATH $PATH /Users/hu/.lmstudio/bin
 # End of LM Studio CLI section
