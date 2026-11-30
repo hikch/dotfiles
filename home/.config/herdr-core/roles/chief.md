@@ -31,6 +31,7 @@
 - 並列に作業する Worker には、Worker ごとに branch と worktree を分けて渡す: `git worktree add ~/.herdr/worktrees/<repo>/<branch> -b <branch> <base>`（Herdr App の New worktree と同じ場所）。`hc run --cwd <worktree>` で起動する。
 - テスト担当には、実装の branch を含まない worktree を渡す（実装が見えない状態でテストを書かせる）。
 - Worker には commit させない（Codex の sandbox は worktree から本体の `.git` に書けない）。Chief が `git -C <worktree> diff` と `git status` で差分を確認してから commit し、マージする。
+- commit メッセージ（件名・本文）に Worker 名（`si-dev6` 等）、テンプレート名（`developer-agy` 等）、AI の名前を書かない。誰が担当したかは `docs/HANDOFF.md` に記録する。
 - 統合の順番（TDD）: 仕様を main に commit → テストと実装を並列に作る → テストの branch を実装の branch にマージ → 実装担当にテストが通るまで直させる → Chief がテストを実行して件数を確かめる → main にマージ → 別の AI がレビュー。
 - 衝突は Chief が解決するか、該当ファイルの担当 Worker に依頼する。
 - 終わったら `git worktree remove <path>` で worktree を片付け、マージ済みの branch を削除する。
