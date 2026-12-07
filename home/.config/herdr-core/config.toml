@@ -1,0 +1,2 @@
+# Open new terminals in fish from Devbox's Nix profile; fall back to zsh if unavailable.
+shell = ["/bin/zsh", "-lc", "command -v fish >/dev/null && exec fish -l; exec zsh -l"]
