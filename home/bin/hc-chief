@@ -6,6 +6,12 @@
 # Extra arguments are passed to the agent command before the prompt.
 set -eu
 
+new=false
+if [ "${1-}" = --new ]; then
+	new=true
+	shift
+fi
+
 template="${HC_CHIEF_TEMPLATE:-$HOME/.config/herdr-core/templates/chief.md}"
 
 if [ ! -r "$template" ]; then
@@ -23,8 +29,51 @@ if [ -z "$cmd" ]; then
 	exit 1
 fi
 
-if [ -n "$body" ]; then
-	eval "exec $cmd \"\$@\" -- \"\$body\""
-else
-	eval "exec $cmd \"\$@\""
+dir=$(pwd -P)
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hc-chief/sessions"
+key=$(printf %s "$dir" | cksum | awk '{ print $1 "-" $2 }')
+record="$state_dir/$key"
+id=
+if [ "$new" = false ] && [ -f "$record" ]; then
+	id=$(sed -n '1p' "$record" 2>/dev/null) || id=
+	recorded_dir=$(sed -n '2p' "$record" 2>/dev/null) || recorded_dir=
+	if [ -n "$id" ] && [ "$recorded_dir" = "$dir" ]; then
+		for session in "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/projects/*/"$id.jsonl"; do
+			if [ -f "$session" ]; then
+				set -- "$@" --resume "$id"
+				body=${HC_CHIEF_RESUME_PROMPT-'セッションを再開しました。~/.config/herdr-core/roles/chief.md を読み直し、「作業記録と再開」の手順で状態を確かめて人間に報告し、指示を待ってください。'}
+				if [ -n "$body" ]; then
+					set -- "$@" -- "$body"
+				fi
+				eval "exec $cmd \"\$@\""
+			fi
+		done
+	fi
 fi
+
+id=
+if command -v uuidgen >/dev/null 2>&1; then
+	id=$(uuidgen 2>/dev/null) || id=
+fi
+if [ -z "$id" ] && [ -r /proc/sys/kernel/random/uuid ]; then
+	id=$(cat /proc/sys/kernel/random/uuid 2>/dev/null) || id=
+fi
+id=$(printf %s "$id" | tr '[:upper:]' '[:lower:]')
+temp=
+if [ -n "$id" ] &&
+	mkdir -p "$state_dir" 2>/dev/null &&
+	temp=$(mktemp "$state_dir/.session.XXXXXXXXXX" 2>/dev/null) &&
+	{ printf '%s\n%s\n' "$id" "$dir" > "$temp"; } 2>/dev/null &&
+	mv "$temp" "$record" 2>/dev/null; then
+	set -- "$@" --session-id "$id"
+else
+	if [ -n "$temp" ]; then
+		rm -f "$temp" 2>/dev/null || :
+	fi
+	echo 'hc-chief: could not generate or save session ID; starting a new session without --session-id' >&2
+fi
+
+if [ -n "$body" ]; then
+	set -- "$@" -- "$body"
+fi
+eval "exec $cmd \"\$@\""
