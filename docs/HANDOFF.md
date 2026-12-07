@@ -1,5 +1,11 @@
 # HANDOFF
 
+## 2026-12-07: fish 起動時の direnv hook エラー（完了）
+
+- 原因: `config.fish` の `eval (direnv hook fish)` が hook を 1 行に連結し、direnv 2.38.2 で入った `#` コメント以降が消えて `end` 不足になっていた。direnv は 13bb102（2026-11-26）で 2.37.1 → 2.38.2。MacBook の devbox profile は 11/30 18:14 生成。
+- 修正: 6cd12f6 `direnv hook fish | source` に変更。実装 direnv-dev（developer-codex, main 上）。push 済み、iMac は HTTPS で pull 済み。
+- 検証: MacBook（direnv 2.38.2）と iMac（2.37.1、Intel で固定）でログイン対話 fish を起動し、エラーなしで hook 関数が定義されることを確認。
+
 ## 2026-12-07: hc-chief のセッション再開（完了）
 
 - 仕様: `docs/specs/hc-chief-resume.md`。決定: session ID をフォルダごとに記録して `--resume`（`--continue` は不採用）、再開時は短い再開指示、新規は `hc-chief --new` とメニュー「Chief (new)」。
