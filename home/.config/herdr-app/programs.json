@@ -1,5 +1,6 @@
 {
   "programs": {
-    "chief": { "name": "Chief", "icon": "icons/claude.svg", "tint": false, "run": ["hc-chief"] }
+    "chief": { "name": "Chief", "icon": "icons/claude.svg", "tint": false, "run": ["hc-chief"] },
+    "chief-new": { "name": "Chief (new)", "icon": "icons/claude.svg", "tint": false, "run": ["hc-chief", "--new"] }
   }
 }
