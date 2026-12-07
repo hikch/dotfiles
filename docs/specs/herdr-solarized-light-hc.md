@@ -52,19 +52,24 @@ All values lower-case `#rrggbb`. No `colors` key.
 Contrast = WCAG 2 contrast ratio against `background`.
 
 1. `background` = ANSI 15 = `#fdf6e3` (unchanged, warm cream).
-2. `foreground` = ANSI 11; contrast ≥ 7.0.
-3. ANSI 10 contrast ≥ 8.0 and darker (lower relative luminance) than ANSI 11.
-4. ANSI 12 contrast ≥ 5.0 and lighter than ANSI 11.
-5. ANSI 14 (comments) contrast ≥ 4.5 and lighter than ANSI 12.
-6. Accents 1, 2, 3, 4, 5, 6, 9, 13: contrast ≥ 4.5 each; hue within ±15°
+2. `foreground` = ANSI 11; contrast ≥ 6.0.
+3. ANSI 10 contrast ≥ 7.0 and darker (lower relative luminance) than ANSI 11.
+4. ANSI 12 contrast ≥ 4.5 and lighter than ANSI 11.
+5. ANSI 14 (comments) contrast ≥ 3.8 and lighter than ANSI 12.
+6. Accents 1, 2, 3, 4, 5, 6, 9, 13: contrast ≥ 4.0 each; hue within ±15°
    of the stock colour (HSL hue); obviously the same colour family.
 7. ANSI 0 and 8: keep stock values (#073642, #002b36).
 8. ANSI 7 (`base2`): background-ish, contrast ≤ 1.3, slightly darker than
    ANSI 15 (stock #eee8d5 acceptable). ANSI 11 on ANSI 7 must still be
-   ≥ 6.0 (status line / cursor line text).
+   ≥ 5.2 (status line / cursor line text).
 9. `selection`: visibly distinct from background (contrast 1.2–1.6);
-   `foreground` on `selection` ≥ 5.5.
+   `foreground` on `selection` ≥ 5.0.
 10. `cursor` = `foreground`.
+
+## Revision
+
+2026-12-07: first version (7.0 / 8.0 / 5.0 / 4.5 / 4.5) felt slightly too
+strong; targets lowered roughly halfway toward stock Solarized.
 
 ## Acceptance
 
