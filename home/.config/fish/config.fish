@@ -13,7 +13,7 @@ set -gx EDITOR vi
 set -gx PAGER less
 
 # setup direnv
-which direnv > /dev/null; and eval (direnv hook fish)
+which direnv > /dev/null; and direnv hook fish | source
 
 # setup pyenv
 if which pyenv > /dev/null
