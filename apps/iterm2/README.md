@@ -19,9 +19,16 @@ Dynamic Profiles allow iTerm2 profiles to be stored in external JSON files inste
 - **Theme**: Solarized Light
 - **Features**: Unlimited scrollback, 256-color support
 
+### 05-solarized-light-hc.json
+- **Name**: Solarized Light HC
+- **Inherits**: Default profile
+- **Theme**: Colors converted from `home/.config/herdr-app/themes/solarized-light-hc.json` (hex RGB components divided by 255)
+- **Features**: Matching ANSI, background, foreground, cursor, and selection colors; bold text keeps its normal color
+- **Maintenance**: Keep this profile and the Herdr theme in sync whenever changing colors.
+
 ### 10-tmux.json
 - **Name**: tmux
-- **Inherits**: Default profile
+- **Inherits**: Solarized Light HC profile
 - **Initial Command**: `/opt/homebrew/bin/fish`
 - **Features**: Unlimited scrollback, window resizing disabled
 - **Use Case**: Terminal sessions within tmux
@@ -88,9 +95,11 @@ To capture complete profile settings:
 
 ## File Naming Convention
 
-- **00-xxx.json**: Parent profiles (loaded first)
-- **10-xxx.json**: Child profiles (loaded after parents)
-- Numeric prefix ensures correct load order
+- **00-default.json**: Default profile
+- **05-solarized-light-hc.json**: Solarized Light HC profile, inherits Default
+- **10-tmux.json**: tmux profile, inherits Solarized Light HC
+
+Always place parent profiles in files with smaller numeric prefixes than their children: 00 → 05 → 10.
 
 ## GUIDs
 
