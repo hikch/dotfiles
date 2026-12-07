@@ -11,3 +11,14 @@
   - 改行を含むフォルダ名では再開できない。
   - テスト不足: 新規起動で本文が空のときの `--` 省略、フォールバック時の終了コード、引数の特殊文字。
 - 次の一手: 上の軽微指摘を直すかどうかを人間が決める。
+
+## 2026-12-07: Herdr ターミナルを fish に（完了）
+
+- `home/.config/herdr-core/config.toml`（PARTIAL_LINKS）。MacBook と iMac に deploy 済み。実装 fish-dev（developer-codex）。
+- iMac の `git pull` は hc exec 経由だと SSH 鍵が使えず、HTTPS URL で取得した（iMac の origin/main 参照は古いまま）。
+
+## 2026-12-07: Herdr テーマ solarized-light-hc（目視確認待ち）
+
+- 仕様: `docs/specs/herdr-solarized-light-hc.md`。実装 sol-dev（developer-codex）。Chief の検算で全条件 OK。
+- `herdr-app do app.theme --name solarized-light-hc` で main レイアウトのライト側に設定済み（ダーク側は graphite）。
+- 未確認: 人間による vim の目視確認。macOS がダークモードのときは graphite になる。
