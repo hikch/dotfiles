@@ -1,5 +1,12 @@
 # HANDOFF
 
+## 2026-12-08: iMac の fish で `__z_add` が見つからない（完了）
+
+- 原因: 03fec68（2026-01-04）で fish をファイル単位のリンクに移行したとき Fisher のプラグインを削除し、iMac では `make fish` を再実行していなかった。iMac のログインシェルは zsh のため、95046c0（2026-12-07）で Herdr のターミナルが fish になるまで表面化しなかった。
+- 対応: iMac で `make fish` を実行（Fisher・z・fzf を導入）。dotfiles の差分なし。初回の `fisher install jorgebucaran/fisher` が fish_plugins を読んで z/fzf も入れようとし、conf.d と衝突したと表示されるが、続く退避付きの install で成功する。
+- 検証: iMac のログイン対話 fish で `cd` してエラーなし、`__z_add` と `__fzf_cd` が定義済み。
+- 未解決: iMac の dotfiles に追跡外の `.config/iterm2/` と `error.txt`（11/30 作成、今回とは無関係）が残っている。
+
 ## 2026-12-07: fish 起動時の direnv hook エラー（完了）
 
 - 原因: `config.fish` の `eval (direnv hook fish)` が hook を 1 行に連結し、direnv 2.38.2 で入った `#` コメント以降が消えて `end` 不足になっていた。direnv は 13bb102（2026-11-26）で 2.37.1 → 2.38.2。MacBook の devbox profile は 11/30 18:14 生成。
