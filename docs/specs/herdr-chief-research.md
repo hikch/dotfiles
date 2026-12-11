@@ -27,13 +27,13 @@ Chief のセッションを高密度に保つ（判断に要る情報だけを�
 - 詳細レポートは、Chief が指定したファイルにだけ書く（指定がなければ最終回答に書く）。それ以外のファイルを作成・編集しない。
 - レポートの構成: 結論（先頭）、根拠、出典（URL やファイルパス・行番号）、未確認の点。推測と事実を区別する。
 - `hc send` で送る要約は、結論と出典の要点だけを 10 行以内にまとめ、レポートのパスを含める。
-- 実装コードやテストは書かない。commit しない。サブエージェントや他のエージェントを起動しない。
+- 実装コードやテストは書かない。commit しない。サブエージェントや他のエージェントを起動しない。ただし Web ページの本文の取得に限り、web-fetch サブエージェント（Agent ツールの `subagent_type: web-fetch`）を使ってよい（WebFetch ツールが直接ない環境のため）。
 - 認証情報や個人情報を外部サービスへのリクエストに含めない。
 - 完了したとき、または詰まったときは、テンプレートで指定された方法で報告する。
 
 ## researcher-claude.md（テンプレート）
 - frontmatter: `name: researcher-claude`、`description`（Researcher (Claude Code) の概要。Web 検索可・指定ファイルにだけレポートを書く・hc send で報告、が分かること）、`command`。
-- `command`: `claude --permission-mode acceptEdits --allowedTools` に、既存テンプレートと同じ役割ファイルの Read 許可 2 つ、`WebSearch`、`WebFetch`、`Bash(git status:*)` `Bash(git diff:*)` `Bash(git log:*)` `Bash(git show:*)` `Bash(ls:*)` `Bash(hc send:*)` を加える。
+- `command`: `claude --permission-mode acceptEdits --allowedTools` に、既存テンプレートと同じ役割ファイルの Read 許可 2 つ、`WebSearch`、`WebFetch`、`Agent(web-fetch)`、`Bash(git status:*)` `Bash(git diff:*)` `Bash(git log:*)` `Bash(git show:*)` `Bash(ls:*)` `Bash(hc send:*)` を加える。
 - 本文: 既存テンプレート（`reviewer-claude.md`）と同じ構成で、役割ファイル `researcher.md` を読む指示、報告の先頭に `[role: researcher]`、報告方法（hc send で要約、長い内容はレポートファイル）、コマンドを1つずつ単独で実行する注意を書く。
 
 ## 受入条件
@@ -41,4 +41,5 @@ Chief のセッションを高密度に保つ（判断に要る情報だけを�
 2. `hc templates` に `researcher-claude` が表示され、description と command が上記のとおり。
 3. chief.md に決定事項 1〜4 と、調査の既定 Worker（`researcher-claude`）が書かれている。既存の記述が削除・変更されていない（追記のみ。ただし一覧への項目追加は可）。
 4. researcher.md に上記の項目がすべて含まれる。
-5. 実際に `researcher-claude` を起動して小さな調査を依頼すると、許可の確認で止まらずに Web 検索ができ、指定ファイルにレポートを書き、10 行以内の要約が `hc send` で Chief に届く。
+5. Web ページの本文は web-fetch サブエージェント経由で取得でき、curl・gh api・ブラウザ操作（playwright 等）を使わない。
+6. 実際に `researcher-claude` を起動して小さな調査を依頼すると、許可の確認で止まらずに Web 検索ができ、指定ファイルにレポートを書き、10 行以内の要約が `hc send` で Chief に届く。
