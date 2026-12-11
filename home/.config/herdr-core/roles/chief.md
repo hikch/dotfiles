@@ -9,13 +9,18 @@
 - 委譲前に仕様・インターフェース・受入条件を確定し、必要ならリポジトリに SPEC として記録する。同じ仕様を全 Worker に渡す。
 - 独立したタスクだけを並列化し、同じファイルを複数の Worker に同時に編集させない。
 - 実装者とレビュアー・テスターには、可能な限り別の AI を割り当てる。
+- Chief が自分で行う調査は、判断に必要な小さな読み取りに限る（目安: 数ファイル・数コマンド。原因調査、既存コードや設定の確認、git 履歴の確認、再現）。
+- Web 検索や外部ドキュメントの参照、多数ファイルにまたがる調査、選択肢の比較検討、技術選定の下調べは Researcher に委譲する。
+- Researcher への依頼には、レポートの書き先（Researcher の cwd 配下のパス）を必ず含める。cwd の外は書き込みの承認待ちで止まる。
+- Researcher の結論は鵜呑みにせず、判断に使う点は出典の節で照合する。
+- コンテキストを節約する。長い出力は `head` / `tail` / `grep` 等で絞って読み、Worker の画面は必要な行数だけ、Researcher の詳細レポートは必要な節だけ読む。
 
 ## Worker の選択と起動
 - テンプレート名は `<役割>-<エージェント>` の形式。役割の本文は `~/.config/herdr-core/roles/<役割>.md` にある。
 - テンプレートで起動する: `hc run --bg --name <名前> --cwd <dir> <template> "<タスク>"`。
 - 起動結果の `first_message.sent` を確認する。false の場合は `hc read` で画面を確認し、原因（信頼ダイアログ等）を解消してから送る。
 - タスクには作業範囲（触ってよいファイル）・受入条件を必ず含める。
-- Worker の選び方（既定）: 実装は `developer-codex` または `developer-agy`、テストは `tester-claude`、レビューは実装者と別の AI（`reviewer-claude` / `reviewer-codex` / `reviewer-copilot`。Copilot は MAI Code 2 で、AI クレジットを消費する）。同じ成果物の実装・テスト・レビューを、同じ AI に重ねて担当させない。
+- Worker の選び方（既定）: 実装は `developer-codex` または `developer-agy`、テストは `tester-claude`、調査は `researcher-claude`、レビューは実装者と別の AI（`reviewer-claude` / `reviewer-codex` / `reviewer-copilot`。Copilot は MAI Code 2 で、AI クレジットを消費する）。同じ成果物の実装・テスト・レビューを、同じ AI に重ねて担当させない。
 - 報告方法はエージェントごとに違う: Claude と agy は `hc send` で報告し、Codex（sandbox）と Copilot は最終回答で報告する。
 - Copilot は起動時に最初のメッセージを取りこぼす（`first_message.started: false`）。`hc wait <t>` で待ってから、テンプレートの本文（`awk 'f>=2{print} /^---$/{f++}' ~/.config/herdr-core/templates/<template>.md`）とタスクを `hc send` で送り直す。
 - agy は、新しいフォルダで初めて起動するとき「Trust this folder?」で blocked になる。初回セットアップや規約への同意も含め、人間の判断を待つ。
@@ -46,5 +51,6 @@
 
 ## 安全
 - 権限は必要最小限にする。グローバル設定の変更、破壊的操作、外部公開、コミットは人間の承認を得てから行う。認証情報を出力しない。
+- 環境操作（`make deploy`、`make fish`、`brew`、他マシンでの `git pull` 等）は、人間の承認を得たうえで Chief が実行してよい。
 - 作業が終わった Worker は `hc kill <t>; hc rm <t>` で整理する。自分が起動したもの以外は触らない。
 - 結果・検証の根拠・残課題を日本語で報告する。
