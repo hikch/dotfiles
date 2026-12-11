@@ -1,5 +1,12 @@
 # HANDOFF
 
+## 2026-12-11: Chief の調査範囲と Researcher（完了）
+
+- 仕様: `docs/specs/herdr-chief-research.md`。決定: Chief は小さな読み取り調査だけ、Web や広い調査は `researcher-claude` に委譲（レポートは cwd 配下の指定ファイル、要約は 10 行以内で hc send）。環境操作は人間の承認を得て Chief が実行してよい。
+- 試行で判明: この Claude Code には WebFetch が直接ないため、Researcher は web-fetch サブエージェントだけを例外として使う（人間が決定）。取得手段の制限がないと `gh api` を試して止まった。新しいフォルダでは Claude Code の信頼ダイアログが出る。
+- 担当: 実装 rs-dev〜rs-dev4（developer-codex, main 上）、試行 rs-try / rs-try2（researcher-claude）、レビュー rs-review（reviewer-claude、重大なし・指摘はすべて反映）。
+- 未 commit のまま残しているもの: `home/.claude/settings.json`（今回の作業外の変更）、`TODO/herdr-chief-workflow.md`。
+
 ## 2026-12-08: iMac の fish で `__z_add` が見つからない（完了）
 
 - 原因: 03fec68（2026-01-04）で fish をファイル単位のリンクに移行したとき Fisher のプラグインを削除し、iMac では `make fish` を再実行していなかった。iMac のログインシェルは zsh のため、95046c0（2026-12-07）で Herdr のターミナルが fish になるまで表面化しなかった。
