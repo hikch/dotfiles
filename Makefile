@@ -384,7 +384,10 @@ devbox-install:  ## Install Devbox package manager
 .PHONY: devbox-global-install
 devbox-global-install:  ## Install global Devbox packages
 	@echo "Installing Devbox globally..."
-	@devbox global install 2>/dev/null || devbox global update
+	@if fish_path=$$(command -v fish); then \
+		export SHELL="$$fish_path"; \
+	fi; \
+	devbox global install 2>/dev/null || devbox global update
 
 
 # ==========================================

@@ -18,6 +18,10 @@ Intel iMac（iMac-2020, x86_64-darwin）で `devbox global install` を成功さ
    - 次は iMac では Homebrew で入れているので含めない: claude-code, codex, antigravity-cli, github-copilot-cli, herdr。
 5. 共有の `home/.local/share/devbox/global/default/` は変更しない。
 6. iMac 用 devbox.json に `"nixpkgs": {"commit": "ec62a4a1d82c8354aa61aaa377d4d513e51e466f"}`（nixpkgs-26.05-darwin を 2026-12-17 に解決した rev）を加える。devbox はこの値をシェル環境の土台（stdenv）に使う。これがないと devbox 既定の 26.11 系が土台になり、`print-dev-env` が x86_64-darwin 非対応で失敗する（iMac で確認済み）。
+7. devbox は `.devbox/state.json` の `is_fish` に「最後に install したシェルが fish か」を記録し、もう一方のシェルでは out of date 警告を出す（devbox の仕様。全 host 共通）。対処（人間が 2026-12-18 に案 1 を承認）:
+   - 状態は fish（主シェル）に合わせる。ルート `Makefile` の `devbox-global-install` は、fish が使えるときは `SHELL` を fish のパスにして `devbox global install` を実行する（fish がない初回 init では従来どおり）。既存の `|| devbox global update` のフォールバックは変えない。
+   - zsh 側（`home/.profile`）の `devbox global shellenv` に `-q` を付けて警告を出さない。fish 側（`home/.config/fish/config.fish`）の shellenv は変えない。
+   - devbox は `$SHELL` で fish かどうかを判定する。`config.fish` 7 行目の `set -gx SHELL $(which fish)` は、ログイン直後の PATH に fish がないと空になり、fish でも警告が出る（MacBook で確認済み）。`set -gx SHELL (status fish-path)` に変える。
 
 ## インターフェース（テストと実装の共通の約束）
 - `home/Makefile` の deploy は、make 変数 `HOST`（既定 `$(shell hostname -s)`）と `HOSTS_DIR`（既定 `$(ROOT)/hosts`）で host overlay の場所を決める: `$(HOSTS_DIR)/$(HOST)/CANDIDATES_HOST`。例: `HOME=$SANDBOX make -C home deploy HOST=iMac-2020`、`HOME=$SANDBOX make -C home deploy HOST=fake HOSTS_DIR=/tmp/x`。
@@ -29,7 +33,7 @@ Intel iMac（iMac-2020, x86_64-darwin）で `devbox global install` を成功さ
 - iMac での `make deploy` と `devbox global install` は Chief が実施する（Worker の sandbox からは iMac を操作できないため）。
 
 ## 受入条件
-1. 変更は `hosts/iMac-2020/` 以下、`home/Makefile`、および必要ならテスト関連ファイルだけ。共有の devbox.json / devbox.lock は変わらない。
+1. 変更は `hosts/iMac-2020/` 以下、`home/Makefile`、ルート `Makefile` の `devbox-global-install`、`home/.profile`、`home/.config/fish/config.fish` の SHELL 設定、および必要ならテスト関連ファイルだけ。共有の devbox.json / devbox.lock は変わらない。
 2. sandbox の HOME で、`hostname -s` が iMac-2020 のときの deploy 結果: `~/.local/share/devbox/global/default` が `hosts/iMac-2020/.local/share/devbox/global/default` を指す。それ以外の host 名では従来どおり `home/.local/share/devbox/global/default` を指す。（hostname を差し替えてテストできるようにしてよい）
 3. 2 回続けて deploy しても結果が同じ（冪等）。iMac で既存の共有側 link がある状態から deploy しても、iMac 用に張り替わる。
 4. `make test` が成功する（既存テストを壊さない）。
