@@ -1,0 +1,34 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.13.7/.schema/devbox.schema.json",
+  "packages": [
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#direnv",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#elmPackages.elm-language-server",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#ffmpeg",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#fish",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#fzf",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#jq",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#mercurial",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#nix-direnv",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#openssl",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#pandoc",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#ripgrep",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#tmux",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#tree",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#uv",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#gh",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#mas",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#git-filter-repo",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#playwright-mcp",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#rclone",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#gitleaks",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#nodejs_22",
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#google-cloud-sql-proxy"
+  ],
+  "shell": {
+    "scripts": {
+      "test": [
+        "echo \"Error: no test specified\" && exit 1"
+      ]
+    }
+  }
+}
