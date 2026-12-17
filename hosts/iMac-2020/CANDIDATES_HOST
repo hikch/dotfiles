@@ -4,3 +4,6 @@
 
 # LaunchAgents (host-specific automation)
 Library/LaunchAgents/local.tailscale-monitor.plist
+
+# Intel-specific Devbox global environment
+.local/share/devbox/global/default
