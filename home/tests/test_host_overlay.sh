@@ -27,6 +27,8 @@ SHARED_FAKE_ITEM="$HOME_DIR/$FAKE_REL"
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT INT TERM
+# Normalize (macOS: /var -> /private/var) so it matches pwd -P paths from new_sandbox
+WORK=$(cd -P "$WORK" && pwd -P)
 
 LOG="$WORK/deploy.log"
 PASS=0
