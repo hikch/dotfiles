@@ -17,6 +17,7 @@ Intel iMac（iMac-2020, x86_64-darwin）で `devbox global install` を成功さ
    - 26.05 の x86_64-darwin に存在しない、または build できないものは外し、外したものと理由を報告する。
    - 次は iMac では Homebrew で入れているので含めない: claude-code, codex, antigravity-cli, github-copilot-cli, herdr。
 5. 共有の `home/.local/share/devbox/global/default/` は変更しない。
+6. iMac 用 devbox.json に `"nixpkgs": {"commit": "ec62a4a1d82c8354aa61aaa377d4d513e51e466f"}`（nixpkgs-26.05-darwin を 2026-12-17 に解決した rev）を加える。devbox はこの値をシェル環境の土台（stdenv）に使う。これがないと devbox 既定の 26.11 系が土台になり、`print-dev-env` が x86_64-darwin 非対応で失敗する（iMac で確認済み）。
 
 ## インターフェース（テストと実装の共通の約束）
 - `home/Makefile` の deploy は、make 変数 `HOST`（既定 `$(shell hostname -s)`）と `HOSTS_DIR`（既定 `$(ROOT)/hosts`）で host overlay の場所を決める: `$(HOSTS_DIR)/$(HOST)/CANDIDATES_HOST`。例: `HOME=$SANDBOX make -C home deploy HOST=iMac-2020`、`HOME=$SANDBOX make -C home deploy HOST=fake HOSTS_DIR=/tmp/x`。
