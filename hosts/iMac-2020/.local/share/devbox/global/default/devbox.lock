@@ -1,0 +1,96 @@
+{
+  "lockfile_version": "1",
+  "packages": {
+    "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f": {
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#direnv": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#direnv"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#elmPackages.elm-language-server": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#elmPackages.elm-language-server"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#ffmpeg": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#ffmpeg"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#fish": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#fish"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#fzf": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#fzf"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#gh": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#gh"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#git-filter-repo": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#git-filter-repo"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#gitleaks": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#gitleaks"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#google-cloud-sql-proxy": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#google-cloud-sql-proxy"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#jq": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#jq"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#mas": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#mas"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#mercurial": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#mercurial"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#nix-direnv": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#nix-direnv"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#nodejs_22": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#nodejs_22"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#openssl": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#openssl"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#pandoc": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#pandoc"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#playwright-mcp": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#playwright-mcp"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#rclone": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#rclone"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#ripgrep": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#ripgrep"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#tmux": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#tmux"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#tree": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#tree"
+    },
+    "github:NixOS/nixpkgs/nixpkgs-26.05-darwin#uv": {
+      "last_modified": "2026-12-14T14:44:54Z",
+      "resolved": "github:NixOS/nixpkgs/ec62a4a1d82c8354aa61aaa377d4d513e51e466f?lastModified=1797259494&narHash=sha256-%2BVz0eBlz%2BxyA0uRWqQpkycl7ojWKWRnFVnaoaXmCE6g%3D#uv"
+    }
+  }
+}
