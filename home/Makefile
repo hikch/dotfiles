@@ -41,6 +41,13 @@ DOTPATH    := $(realpath $(dir $(lastword $(MAKEFILE_LIST))))
 ROOT       := $(realpath $(DOTPATH)/..)
 OSNAME     := $(shell uname -s)
 
+HOST       ?= $(shell hostname -s)
+HOSTS_DIR  ?= $(ROOT)/hosts
+HOST_DIR   := $(HOSTS_DIR)/$(HOST)
+HOST_CANDIDATES := $(shell if [ -f "$(HOST_DIR)/CANDIDATES_HOST" ]; then grep -v '^\#' "$(HOST_DIR)/CANDIDATES_HOST" | grep -v '^$$'; fi)
+# Host-managed paths must not be overwritten by shared partial links.
+SHARED_PARTIAL_LINKS := $(filter-out $(HOST_CANDIDATES),$(PARTIAL_LINKS))
+
 # Migration backup directory for PARTIAL_LINKS conversion (overridable)
 MIGRATION_BACKUP_DIR ?= /tmp/dotfiles-migration-$(shell date +%Y%m%d_%H%M%S)
 
@@ -339,7 +346,7 @@ validate-partial-links:  ## Validate PARTIAL_LINKS configuration before deploy
 .PHONY: deploy
 deploy: validate-partial-links deploy-host-overlay  ## Deploy dotfiles
 	@$(foreach val, $(DOTFILES), ln -sfnv $(abspath $(val)) $(HOME)/$(val);)
-	@$(foreach path,$(PARTIAL_LINKS), \
+	@$(foreach path,$(SHARED_PARTIAL_LINKS), \
 		mkdir -p $(HOME)/$(dir $(path)); \
 		if [ -L $(HOME)/$(path) ] || [ ! -e $(HOME)/$(path) ]; then \
 			rm -f $(HOME)/$(path); \
@@ -356,10 +363,10 @@ deploy: validate-partial-links deploy-host-overlay  ## Deploy dotfiles
 
 .PHONY: deploy-host-overlay
 deploy-host-overlay:  ## Deploy host-specific dotfiles overlay
-	@HOST_DIR="$(ROOT)/hosts/$$(hostname -s)"; \
+	@HOST_DIR="$(HOST_DIR)"; \
 	HOST_CANDIDATES="$${HOST_DIR}/CANDIDATES_HOST"; \
 	if [ -d "$${HOST_DIR}" ] && [ -f "$${HOST_CANDIDATES}" ]; then \
-		echo "=== Deploying host-specific config for $$(hostname -s) ==="; \
+		echo "=== Deploying host-specific config for $(HOST) ==="; \
 		while IFS= read -r item || [ -n "$$item" ]; do \
 			[ -z "$$item" ] && continue; \
 			echo "$$item" | grep -q '^#' && continue; \
@@ -519,6 +526,7 @@ endif
 test:  ## Run deployment tests in sandbox
 	@echo "=== Running deployment tests ==="
 	@./tests/test_deploy.sh
+	@if [ -f ./tests/test_host_overlay.sh ]; then sh ./tests/test_host_overlay.sh; fi
 
 .PHONY: test/quick
 test/quick:  ## Quick sanity check
