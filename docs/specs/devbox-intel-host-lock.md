@@ -1,0 +1,31 @@
+# SPEC: Intel iMac 用の devbox global 設定（案 A）
+
+## 目的
+Intel iMac（iMac-2020, x86_64-darwin）で `devbox global install` を成功させ、シェル起動時の「Your devbox environment may be out of date」警告を消す。Apple Silicon の Mac の設定と動作は変えない。
+
+## 背景
+- devbox global の場所は `~/.local/share/devbox/global/default` 固定（host ごとの切り替え手段はない）。現在は PARTIAL_LINKS で `home/.local/share/devbox/global/default` を全 host に link し、devbox.json / devbox.lock を共有している。
+- Nixpkgs 26.11 は x86_64-darwin をサポートしない。最後の対応版は 26.05（`github:NixOS/nixpkgs/nixpkgs-26.05-darwin`、保守は 2026 年末まで）。GitHub issue #6。
+- 調査レポート: Researcher（2026-12-17）。
+
+## 設計
+1. iMac 用の devbox global ディレクトリを `hosts/iMac-2020/.local/share/devbox/global/default/` に置く（devbox.json、devbox.lock、devbox が作る `.devbox/` 用の `.gitignore` は既存の共有ディレクトリに合わせる）。
+2. `hosts/iMac-2020/CANDIDATES_HOST` に `.local/share/devbox/global/default` を追加する。
+3. `home/Makefile` の deploy で、**host overlay にある項目が PARTIAL_LINKS より優先される**ようにする。具体的には、PARTIAL_LINKS の各項目について、現在の host の `CANDIDATES_HOST` に同じパスがあれば、共有側の link を作らない（または host overlay を PARTIAL_LINKS の後に適用する）。どちらの方式にするかは実装者が選び、理由を報告する。Apple Silicon の host（`hosts/<host>/CANDIDATES_HOST` に該当項目がない host）の deploy 結果は変えない。
+4. iMac 用 devbox.json のパッケージは、すべて `github:NixOS/nixpkgs/nixpkgs-26.05-darwin#<attr>` の flake 参照で指定する（配列形式で可）。対象は共有 devbox.json のうち次のもの:
+   direnv, nix-direnv, fish, fzf, jq, ripgrep, tmux, tree, uv, gh, ffmpeg, pandoc, mercurial, openssl, mas, git-filter-repo, rclone, gitleaks, nodejs_22, google-cloud-sql-proxy, elmPackages.elm-language-server, playwright-mcp
+   - 26.05 の x86_64-darwin に存在しない、または build できないものは外し、外したものと理由を報告する。
+   - 次は iMac では Homebrew で入れているので含めない: claude-code, codex, antigravity-cli, github-copilot-cli, herdr。
+5. 共有の `home/.local/share/devbox/global/default/` は変更しない。
+
+## 前提となる環境操作（Chief が人間の承認を得て実施）
+- iMac の devbox を 0.15.1 から MacBook と同じ 0.23.0 に更新する。
+- iMac での `make deploy` と `devbox global install` は Chief が実施する（Worker の sandbox からは iMac を操作できないため）。
+
+## 受入条件
+1. 変更は `hosts/iMac-2020/` 以下、`home/Makefile`、および必要ならテスト関連ファイルだけ。共有の devbox.json / devbox.lock は変わらない。
+2. sandbox の HOME で、`hostname -s` が iMac-2020 のときの deploy 結果: `~/.local/share/devbox/global/default` が `hosts/iMac-2020/.local/share/devbox/global/default` を指す。それ以外の host 名では従来どおり `home/.local/share/devbox/global/default` を指す。（hostname を差し替えてテストできるようにしてよい）
+3. 2 回続けて deploy しても結果が同じ（冪等）。iMac で既存の共有側 link がある状態から deploy しても、iMac 用に張り替わる。
+4. `make test` が成功する（既存テストを壊さない）。
+5. iMac で `devbox global install` が成功し、新しいログイン対話 fish と zsh のどちらでも「out of date」警告が出ない。fish、direnv、fzf、rg、jq が使える。
+6. MacBook で `devbox global install` 後、同じく警告が出ず、deploy 結果が変わらない。
