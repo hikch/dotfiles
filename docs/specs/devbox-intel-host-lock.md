@@ -18,6 +18,11 @@ Intel iMac（iMac-2020, x86_64-darwin）で `devbox global install` を成功さ
    - 次は iMac では Homebrew で入れているので含めない: claude-code, codex, antigravity-cli, github-copilot-cli, herdr。
 5. 共有の `home/.local/share/devbox/global/default/` は変更しない。
 
+## インターフェース（テストと実装の共通の約束）
+- `home/Makefile` の deploy は、make 変数 `HOST`（既定 `$(shell hostname -s)`）と `HOSTS_DIR`（既定 `$(ROOT)/hosts`）で host overlay の場所を決める: `$(HOSTS_DIR)/$(HOST)/CANDIDATES_HOST`。例: `HOME=$SANDBOX make -C home deploy HOST=iMac-2020`、`HOME=$SANDBOX make -C home deploy HOST=fake HOSTS_DIR=/tmp/x`。
+- テストは `home/tests/test_host_overlay.sh`（POSIX sh、`set -eu`、sandbox の HOME だけを使い、実 HOME を触らない。失敗時は非 0 で終了）。担当は tester。
+- 実装者は `home/Makefile` の `test` ターゲットから、`home/tests/test_host_overlay.sh` があれば `test_deploy.sh` の後に実行するようにする。
+
 ## 前提となる環境操作（Chief が人間の承認を得て実施）
 - iMac の devbox を 0.15.1 から MacBook と同じ 0.23.0 に更新する。
 - iMac での `make deploy` と `devbox global install` は Chief が実施する（Worker の sandbox からは iMac を操作できないため）。
