@@ -25,7 +25,7 @@ fi
 
 # Devbox global shellenv (if installed)
 if command -v devbox >/dev/null 2>&1; then
-  eval "$(devbox global shellenv)"
+  eval "$(devbox global shellenv -q)"
 fi
 
 # Intel Macs (Homebrew in /usr/local): Nixpkgs dropped x86_64-darwin, so devbox

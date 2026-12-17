@@ -4,7 +4,7 @@ export PATH="$PATH:/Users/hu/.docker/bin"
 
 ##
 # Setup shell
-set -gx SHELL $(which fish)
+set -gx SHELL (status fish-path)
 
 # Setup default editor
 set -gx EDITOR vi
