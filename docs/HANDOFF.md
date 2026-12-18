@@ -1,13 +1,16 @@
 # HANDOFF
 
-## 2026-12-18: devbox の out of date 警告（Intel iMac 用 lock、完了・レビュー未実施）
+## 2026-12-18: devbox の out of date 警告（Intel iMac 用 lock、完了）
 
 - 仕様: `docs/specs/devbox-intel-host-lock.md`。調査は Researcher（nixpkgs 26.11 が x86_64-darwin を廃止、26.05 が最後）。
 - iMac 用の devbox global を `hosts/iMac-2020/.local/share/devbox/global/default/` に置き、CANDIDATES_HOST で PARTIAL_LINKS より優先（`home/Makefile` の `SHARED_PARTIAL_LINKS`）。22 パッケージを 26.05 の flake 参照で固定し、`nixpkgs.commit` で stdenv も 26.05 に固定。lock は iMac で生成。
 - 実装 developer-codex、テスト tester-claude（`home/tests/test_host_overlay.sh`、16 件、ミュータント M1・M4 を検出）。
 - 残る警告の原因は devbox の `is_fish`（`$SHELL` で判定、最後に install したシェル以外で警告）。対処: install は `SHELL`=fish で行う、zsh の shellenv に `-q`、`config.fish` の SHELL を `status fish-path` に（`which fish` は PATH に fish がないと空）。
 - MacBook・iMac とも、新しいログイン fish / zsh（PATH に fish がない場合・ある場合）で警告 0。iMac で fish 4.7.1・direnv・fzf は devbox、rg は Homebrew、jq は /usr/bin。
-- 未実施: 実装者と別の AI によるレビュー（reviewer-claude か reviewer-copilot）。
+- レビュー: reviewer-copilot。指摘 4 件のうち 2 件を修正（39334c0）: devbox の状態を書き換える入口（`devbox-global-install`・`packages/update`・`devbox/cleanup`）を共通の `DEVBOX_SHELL` で fish として実行、`deploy/dry-run` を `SHARED_PARTIAL_LINKS` で表示。見送り: 設定内容の静的テスト（実機で確認済みのため）、受入条件 1 に SPEC を含める件（SPEC は Chief 管理）。
+- 未対応（軽微）: iMac の `deploy/dry-run` に host overlay のリンクが表示されない（dry-run は元々 host overlay を表示しない）。
+- iMac は eb3ca15 まで pull 済み（39334c0 は Makefile の整理のみで未 pull）。
+- 補足: レビュー中に reviewer-copilot がシェル実行の許可を求めて停止。拒否は `hc keys` の選択が確定せず、esc で閉じてから `hc send` で読み取りのみを指示した。
 - 注意: nixpkgs 26.05 の保守は 2026 年末まで。その後の iMac の扱いは未定。
 
 ## 2026-12-11: Chief の調査範囲と Researcher（完了）
