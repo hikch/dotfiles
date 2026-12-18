@@ -11,7 +11,9 @@
 - 未対応（軽微）: iMac の `deploy/dry-run` に host overlay のリンクが表示されない（dry-run は元々 host overlay を表示しない）。
 - iMac は eb3ca15 まで pull 済み（39334c0 は Makefile の整理のみで未 pull）。
 - 補足: レビュー中に reviewer-copilot がシェル実行の許可を求めて停止。拒否は `hc keys` の選択が確定せず、esc で閉じてから `hc send` で読み取りのみを指示した。
-- 注意: nixpkgs 26.05 の保守は 2026 年末まで。その後の iMac の扱いは未定。
+- 2027 年問題（決定 2026-12-18）: iMac（メディアサーバ・定期ジョブ）は当面 macOS + devbox 26.05 固定のまま使う。重大なセキュリティ問題が出たとき、または 2027 年夏ごろに Linux へ移行する（候補: t2linux の Ubuntu/Fedora、NixOS。T2 チップのためセキュアブート解除と追加ドライバーが要る。要調査）。
+  - 根拠（Researcher、2026-12-18）: nixpkgs 26.05 の x86_64-darwin ビルドは 2026-12-31 まで、26.11 は非対応。Homebrew は 7.0.0（2026-09-13）で Intel が Tier 3（新 bottle なし）、2027-09-01 以降は Intel で brew 自体が動かない予定（brew.sh 5.0.0/6.0.0/7.0.0、docs.brew.sh/Support-Tiers）。cache.nixos.org の保持期間は明文化されていない。
+  - 退避: iMac の `~/nix-backup/devbox-2605`（devbox profile の closure と 26.05 の stdenv、file:// のバイナリキャッシュ）。作成スクリプトは同じ場所の `backup-devbox-2605.sh`。復元は `nix copy --all --from file://$HOME/nix-backup/devbox-2605 --no-check-sigs`。
 
 ## 2026-12-11: Chief の調査範囲と Researcher（完了）
 
