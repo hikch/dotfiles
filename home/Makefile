@@ -388,7 +388,7 @@ deploy/dry-run:  ## Preview deployment without making changes
 	@$(foreach val, $(DOTFILES), echo "  $(abspath $(val)) -> $(HOME)/$(val)";)
 	@echo ""
 	@echo "Partial symlinks:"
-	@$(foreach path,$(PARTIAL_LINKS), echo "  $(DOTPATH)/$(path) -> $(HOME)/$(path)";)
+	@$(foreach path,$(SHARED_PARTIAL_LINKS), echo "  $(DOTPATH)/$(path) -> $(HOME)/$(path)";)
 
 
 # ========================================
