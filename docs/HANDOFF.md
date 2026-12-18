@@ -1,5 +1,12 @@
 # HANDOFF
 
+## 2026-12-18: 残件の整理（完了）
+
+- `home/.claude/settings.json` の modelSettings の並び替え（7db23f7）、`TODO/herdr-chief-workflow.md`（3e66ad7）を commit。
+- `home/.config/herdr/.plugins.lock` は herdr の実行時ロック（空ファイル）なので `home/.config/herdr/.gitignore` で無視（ef526bf）。
+- マージ済みのローカル branch `wktr-tt`・`wktree-test` を削除。
+- iMac の未追跡 `.config/`・`error.txt` は未対応（触っていない）。
+
 ## 2026-12-18: devbox の out of date 警告（Intel iMac 用 lock、完了）
 
 - 仕様: `docs/specs/devbox-intel-host-lock.md`。調査は Researcher（nixpkgs 26.11 が x86_64-darwin を廃止、26.05 が最後）。
@@ -8,8 +15,8 @@
 - 残る警告の原因は devbox の `is_fish`（`$SHELL` で判定、最後に install したシェル以外で警告）。対処: install は `SHELL`=fish で行う、zsh の shellenv に `-q`、`config.fish` の SHELL を `status fish-path` に（`which fish` は PATH に fish がないと空）。
 - MacBook・iMac とも、新しいログイン fish / zsh（PATH に fish がない場合・ある場合）で警告 0。iMac で fish 4.7.1・direnv・fzf は devbox、rg は Homebrew、jq は /usr/bin。
 - レビュー: reviewer-copilot。指摘 4 件のうち 2 件を修正（39334c0）: devbox の状態を書き換える入口（`devbox-global-install`・`packages/update`・`devbox/cleanup`）を共通の `DEVBOX_SHELL` で fish として実行、`deploy/dry-run` を `SHARED_PARTIAL_LINKS` で表示。見送り: 設定内容の静的テスト（実機で確認済みのため）、受入条件 1 に SPEC を含める件（SPEC は Chief 管理）。
-- 未対応（軽微）: iMac の `deploy/dry-run` に host overlay のリンクが表示されない（dry-run は元々 host overlay を表示しない）。
-- iMac は eb3ca15 まで pull 済み（39334c0 は Makefile の整理のみで未 pull）。
+- 見送り（人間が 2026-12-18 に決定）: iMac の `deploy/dry-run` に host overlay のリンクが表示されない（dry-run は元々 host overlay を表示しない）。
+- MacBook・iMac・GitHub は ef526bf でそろっている（2026-12-18）。
 - 補足: レビュー中に reviewer-copilot がシェル実行の許可を求めて停止。拒否は `hc keys` の選択が確定せず、esc で閉じてから `hc send` で読み取りのみを指示した。
 - 2027 年問題（決定 2026-12-18）: iMac（メディアサーバ・定期ジョブ）は当面 macOS + devbox 26.05 固定のまま使う。重大なセキュリティ問題が出たとき、または 2027 年夏ごろに Linux へ移行する（候補: t2linux の Ubuntu/Fedora、NixOS。T2 チップのためセキュアブート解除と追加ドライバーが要る。要調査）。
   - 根拠（Researcher、2026-12-18）: nixpkgs 26.05 の x86_64-darwin ビルドは 2026-12-31 まで、26.11 は非対応。Homebrew は 7.0.0（2026-09-13）で Intel が Tier 3（新 bottle なし）、2027-09-01 以降は Intel で brew 自体が動かない予定（brew.sh 5.0.0/6.0.0/7.0.0、docs.brew.sh/Support-Tiers）。cache.nixos.org の保持期間は明文化されていない。
