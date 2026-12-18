@@ -22,6 +22,8 @@ Intel iMac（iMac-2020, x86_64-darwin）で `devbox global install` を成功さ
    - 状態は fish（主シェル）に合わせる。ルート `Makefile` の `devbox-global-install` は、fish が使えるときは `SHELL` を fish のパスにして `devbox global install` を実行する（fish がない初回 init では従来どおり）。既存の `|| devbox global update` のフォールバックは変えない。
    - zsh 側（`home/.profile`）の `devbox global shellenv` に `-q` を付けて警告を出さない。fish 側（`home/.config/fish/config.fish`）の shellenv は変えない。
    - devbox は `$SHELL` で fish かどうかを判定する。`config.fish` 7 行目の `set -gx SHELL $(which fish)` は、ログイン直後の PATH に fish がないと空になり、fish でも警告が出る（MacBook で確認済み）。`set -gx SHELL (status fish-path)` に変える。
+   - ルート `Makefile` で devbox global の状態を書き換えるすべての入口（`devbox-global-install`、`packages/update`、`devbox/cleanup`）は、同じ方法（fish があれば `SHELL` を fish のパスにする）で devbox を実行する。方法は 1 か所にまとめ、3 か所から使う（レビュー指摘、2026-12-18）。
+8. `home/Makefile` の `deploy/dry-run` が表示する PARTIAL_LINKS は、deploy と同じく host overlay の項目を除いたもの（`SHARED_PARTIAL_LINKS`）にする（レビュー指摘、2026-12-18）。
 
 ## インターフェース（テストと実装の共通の約束）
 - `home/Makefile` の deploy は、make 変数 `HOST`（既定 `$(shell hostname -s)`）と `HOSTS_DIR`（既定 `$(ROOT)/hosts`）で host overlay の場所を決める: `$(HOSTS_DIR)/$(HOST)/CANDIDATES_HOST`。例: `HOME=$SANDBOX make -C home deploy HOST=iMac-2020`、`HOME=$SANDBOX make -C home deploy HOST=fake HOSTS_DIR=/tmp/x`。

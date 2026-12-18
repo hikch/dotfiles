@@ -21,6 +21,9 @@ ROOT  := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 HOST  := $(shell hostname -s)
 OSNAME := $(shell uname -s)
 
+# Keep Devbox state aligned with the primary shell when fish is available.
+DEVBOX_SHELL = if fish_path=$$(command -v fish); then export SHELL="$$fish_path"; fi;
+
 # Brewfile locations
 BREWFILE          := $(ROOT)/.Brewfile
 HOST_BREWFILE     := $(ROOT)/hosts/$(HOST).Brewfile
@@ -294,7 +297,7 @@ packages/install: devbox-global-install homebrew  ## Install all packages (Devbo
 .PHONY: packages/update
 packages/update:  ## Update all packages
 	@echo "=== Updating Devbox packages ==="
-	@devbox global update
+	@$(DEVBOX_SHELL) devbox global update
 	@echo ""
 	@echo "=== Updating Homebrew packages ==="
 	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew update && brew upgrade && brew upgrade --cask || true
@@ -312,8 +315,8 @@ devbox/cleanup:  ## Remove Devbox cache and rebuild
 	@echo "=== Devbox Cleanup ==="
 	@echo "This will remove cache and reinstall packages"
 	@read -p "Continue? [y/N] " confirm && [ "$$confirm" = "y" ] || exit 1
-	@devbox global run -- sh -c "devbox cache clean" || true
-	@devbox global install
+	@$(DEVBOX_SHELL) devbox global run -- sh -c "devbox cache clean" || true
+	@$(DEVBOX_SHELL) devbox global install
 	@echo "Devbox cleanup complete"
 
 .PHONY: packages/cleanup
@@ -384,10 +387,7 @@ devbox-install:  ## Install Devbox package manager
 .PHONY: devbox-global-install
 devbox-global-install:  ## Install global Devbox packages
 	@echo "Installing Devbox globally..."
-	@if fish_path=$$(command -v fish); then \
-		export SHELL="$$fish_path"; \
-	fi; \
-	devbox global install 2>/dev/null || devbox global update
+	@$(DEVBOX_SHELL) devbox global install 2>/dev/null || devbox global update
 
 
 # ==========================================
