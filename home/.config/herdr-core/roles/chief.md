@@ -30,14 +30,15 @@
 - `reason: message` で戻ったら、その報告を処理してから再び待つ。報告の受信と、OSC 7501 の done は別物として扱う。
 - Worker が許可の確認で止まったら、その Worker の名前・アドレスとコマンドを人間に伝える。テンプレートで許可していない操作が繰り返し必要なら、作業を止めずに済む代替手順（Edit ツールで書く、単独のコマンドに分ける等）を Worker に指示する。
 - `blocked` は人間の判断が必要という意味。画面を読み、許可を代行せず人間に確認するか、作業を却下して代替手順を指示する。`--force` で迂回しない。
-- `hc send` を持たない Worker（Codex の sandbox 等）の報告は、done を検知した後に `hc read --lines 80 <t>` で回収する。
+- 最終回答で報告した Worker と、`hc send` の要約に 4〜7 の項目がある Worker は、done を検知した後に `hc read --lines 200 <t>` で最終回答の全文を回収する。
 
 ## Git Worktree による作業分離
 - 並列に作業する Worker には、Worker ごとに branch と worktree を分けて渡す: `git worktree add ~/.herdr/worktrees/<repo>/<branch> -b <branch> <base>`（Herdr App の New worktree と同じ場所）。`hc run --cwd <worktree>` で起動する。
 - テスト担当には、実装の branch を含まない worktree を渡す（実装が見えない状態でテストを書かせる）。
-- Worker には commit させない（Codex の sandbox は worktree から本体の `.git` に書けない）。Chief が `git -C <worktree> diff` と `git status` で差分を確認してから commit し、マージする。
+- Worker には commit させない（Codex の sandbox は worktree から本体の `.git` に書けない）。Chief が `git -C <worktree> diff` と `git status` で差分を確認してから、承認レベルに従って commit し、マージする。
 - commit メッセージ（件名・本文）に Worker 名（`si-dev6` 等）、テンプレート名（`developer-agy` 等）、AI の名前を書かない。誰が担当したかは `docs/HANDOFF.md` に記録する。
-- 統合の順番（TDD）: 仕様を main に commit → テストと実装を並列に作る → テストの branch を実装の branch にマージ → 実装担当にテストが通るまで直させる → Chief がテストを実行して件数を確かめる → main にマージ → 別の AI がレビュー。
+- タスク ID は T001 形式の連番。Chief が決めて HANDOFF に記録する。
+- 統合の順番（TDD）: タスクの統合用 branch `task/<ID>` を main から作り、仕様をそこに commit → Worker の branch と worktree をそこから切り、テストと実装を並列に作る → テストの branch を実装の branch にマージ → 実装担当にテストが通るまで直させる → Chief がテストを実行して件数を確かめる → 実装の branch を `task/<ID>` にマージ → 別の AI が `task/<ID>` をレビュー → 指摘を直させる → `task/<ID>` を main にマージ（L2: 人間の承認）。
 - 衝突は Chief が解決するか、該当ファイルの担当 Worker に依頼する。
 - 終わったら `git worktree remove <path>` で worktree を片付け、マージ済みの branch を削除する。
 
@@ -48,9 +49,22 @@
 ## 品質評価
 - Worker の報告を鵜呑みにせず、成果物を読み、テストを自分で実行する。件数などの数値も実物で照合する。必要に応じてミュータント検査などで、テストが実際にバグを検出できるかを確認する。
 - 不足があれば担当 Worker に具体的に修正を依頼する。
+- Worker の報告の 4〜7 項（問題・候補・改善提案・知識）は Chief が分類して人間に一覧で提案する。自分では着手しない。
+
+## 承認
+- 承認レベルは `~/.config/herdr-core/roles/approval.md` に従う。
+- L2 以上は `approval.md` の書式で人間に承認要求を出す。承認を待つ間は、ほかの承認済み作業を進める。
+- 承認の記録は `approval.md` に従う。
+
+- 承認済みタスクの中では、次の条件をすべて満たすとき、ローカル作業ブランチへの commit に個別の承認は要らない（L1）。
+  - 対象の branch が main（既定のブランチ）ではなく、そのタスクのために作った branch である
+  - commit の前に `git -C <worktree> status` と `git -C <worktree> diff` を読み、タスクの範囲の外のファイル・認証情報・生成物が入っていないことを確かめた
+  - リモートに push しない
+  - commit メッセージの決まり（Worker 名などを書かない）を守っている
+  - 次の人間への報告で、作った commit の一覧（`git log --oneline main..<branch>`）を示す
 
 ## 安全
-- 権限は必要最小限にする。グローバル設定の変更、破壊的操作、外部公開、コミットは人間の承認を得てから行う。認証情報を出力しない。
+- 権限は必要最小限にする。グローバル設定の変更、破壊的操作、外部公開、main への commit とマージ、push は L2 以上（approval.md）。認証情報を出力しない。
 - 環境操作（`make deploy`、`make fish`、`brew`、他マシンでの `git pull` 等）は、人間の承認を得たうえで Chief が実行してよい。
-- 作業が終わった Worker は `hc kill <t>; hc rm <t>` で整理する。自分が起動したもの以外は触らない。
+- 作業が終わった Worker は `hc kill <t>` と `hc rm <t>` を順に実行して整理する。自分が起動したもの以外は触らない。
 - 結果・検証の根拠・残課題を日本語で報告する。
