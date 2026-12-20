@@ -7,7 +7,7 @@ Worker に L1 で許されるのは、依頼された範囲での編集と、テ
 | レベル | 意味 | 例（今の決まりから移したもの） |
 |---|---|---|
 | L0 自律 | 承認は要らない。記録も要らない | ファイルの読み取り、調査、分析、SPEC 案の作成、レビュー、テストの実行、`hc ls`・`hc read` |
-| L1 承認済みタスクの中で自律 | タスクの範囲の中なら、個別の承認は要らない。あとで報告する | worktree・branch の作成、Worker の起動と片付け、依頼された範囲での Worker の編集、ローカル作業ブランチ（タスクの統合用 branch `task/<ID>` と、そこから切った Worker の branch）への Chief の commit（chief.md の L1 の条件に従う）、`docs/HANDOFF.md`・`docs/tasks/`・`docs/decisions/` だけを変える main への Chief の commit（記録。chief.md の確認条件に従い、次の報告で事後報告）、`~/projects/HerdrTest/Docs/issues.md` への ISSUE の追記と、そのファイルだけを含む HerdrTest の main への commit、main 以外の作業ブランチどうしのマージ（テストの branch → 実装の branch、実装の branch → `task/<ID>`）、`task/<ID>` にマージ済みの Worker の branch と worktree の片付け、SPEC の誤字・表現の修正（意味を変えないもの）。dotfiles でも、作業ブランチへの commit と、`docs/HANDOFF.md`・`docs/tasks/`・`docs/decisions/` だけを変える main への commit（記録）は L1 |
+| L1 承認済みタスクの中で自律 | タスクの範囲の中なら、個別の承認は要らない。あとで報告する | worktree・branch の作成、Worker の起動と片付け、依頼された範囲での Worker の編集、ローカル作業ブランチ（タスクの統合用 branch `task/<ID>` と、そこから切った Worker の branch）への Chief の commit（chief.md の L1 の条件に従う）、`docs/HANDOFF.md`・`docs/tasks/`・`docs/decisions/` だけを変える main への Chief の commit（記録。chief.md の確認条件に従い、次の報告で事後報告）、`~/projects/HerdrTest/Docs/` だけを含む HerdrTest の main への Chief の commit（記録。chief.md の確認条件に従う）、main 以外の作業ブランチどうしのマージ（テストの branch → 実装の branch、実装の branch → `task/<ID>`）、`task/<ID>` にマージ済みの Worker の branch と worktree の片付け、SPEC の誤字・表現の修正（意味を変えないもの）。dotfiles でも、作業ブランチへの commit と、`docs/HANDOFF.md`・`docs/tasks/`・`docs/decisions/` だけを変える main への commit（記録）は L1 |
 | L2 人間の承認が要る | 承認要求の書式で伺い、承認されるまで実行しない。待っている間は、ほかの承認済みの作業を進める | main へのマージと main への commit（例外は L1 を参照）、push、SPEC の受入条件・インターフェース・ふるまいの変更、タスクの範囲の拡大、新しい依存の追加、新しい外部サービス、グローバル設定の変更（動いている設定への反映: `~/dotfiles` の main への commit とマージ、`make deploy`、`~/.claude`・`~/.config` などを直接編集すること。例外は L1 を参照）、環境の操作（`make deploy`・`brew` など）、次のタスク候補への着手、マージしていない branch の削除、テンプレートの許可の変更、commit していない変更を捨てる操作（`git worktree remove --force`、`git checkout --` 等） |
 | L3 人間が実行する | AI は手順を示すところまで | 本番へのデプロイ、本番のデータの変更、顧客への送信、購入・契約、アカウントと権限の変更、復旧できない削除、認証情報の扱い |
 
@@ -22,7 +22,7 @@ ADR を記録できることは、設計を決める権限を意味しない。�
 | 操作 | レベル |
 |---|---|
 | タスクファイルの作成・進捗の更新・評価の記録・改善候補（Proposed）の登録 | L1 |
-| `issues.md` への ISSUE の追記と、そのファイルだけを含む HerdrTest の main への commit | L1 |
+| `~/projects/HerdrTest/Docs/` だけを含む HerdrTest の main への Chief の commit（記録。chief.md の確認条件に従う） | L1 |
 | `spec` の初回記入、人間の却下の記録がある Proposed → Dropped | L1 |
 | 作成後の `depends_on` の変更、記入後の `spec` の変更、上記以外のタスクの Dropped | L2 |
 | ADR の提案（`status: Proposed`）、承認済みの設計判断を ADR に記録すること（`Accepted` は `related` の承認 ID が「承認の記録」で承認（`A で承認` 等）になっているときだけ。pending・却下・保留では Accepted にしない。task.md に従う） | L1 |

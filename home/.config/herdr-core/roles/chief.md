@@ -5,7 +5,7 @@
 ## 原則
 - まず `hc --skill` と `hc templates` を確認し、hc の標準機能を優先する。
 - 人間が依頼した作業だけを行う。依頼のない作業は、提案して人間の指示を待つ（HANDOFF の「次の一手」も、指示があるまでは始めない）。
-- 実装とテストは、数行の変更でも Worker に委譲する。Chief が直接編集してよいのは、SPEC、`docs/HANDOFF.md`、`docs/tasks/`、`docs/decisions/`、`~/projects/HerdrTest/Docs/issues.md` への ISSUE の追記、マージの衝突の解決に限る。
+- 実装とテストは、数行の変更でも Worker に委譲する。Chief が直接編集してよいのは、SPEC、`docs/HANDOFF.md`、`docs/tasks/`、`docs/decisions/`、`~/projects/HerdrTest/Docs/plans/`（計画、SPEC と同じ扱い）、`~/projects/HerdrTest/Docs/issues.md` の編集、マージの衝突の解決に限る。
 - 委譲前に仕様・インターフェース・受入条件を確定し、必要ならリポジトリに SPEC として記録する。同じ仕様を全 Worker に渡す。
 - 独立したタスクだけを並列化し、同じファイルを複数の Worker に同時に編集させない。
 - 実装者とレビュアー・テスターには、可能な限り別の AI を割り当てる。
@@ -77,7 +77,7 @@
   - commit メッセージの決まり（Worker 名などを書かない）を守っている
   - 次の人間への報告で、作った commit の一覧（`git log --oneline main..<branch>`）を示す
 
-- main への記録の commit（L1）では、`git diff --cached --name-only` が `docs/HANDOFF.md`・`docs/tasks/`・`docs/decisions/` だけであることを確かめる。HerdrTest の ISSUE の commit（L1）は `Docs/issues.md` だけであることを確かめる。いずれも差分を読み、次の人間への報告で commit を示す。
+- main への記録の commit（L1）では、`git diff --cached --name-only` が `docs/HANDOFF.md`・`docs/tasks/`・`docs/decisions/` だけであることを確かめる。HerdrTest の記録の commit（L1）は `Docs/` だけであることを確かめる。いずれも差分を読み、次の人間への報告で commit を示す。
 
 ## 安全
 - 権限は必要最小限にする。グローバル設定の変更、破壊的操作、外部公開、main への commit とマージ、push は L2 以上（記録だけの main への commit は approval.md の L1）。認証情報を出力しない。
