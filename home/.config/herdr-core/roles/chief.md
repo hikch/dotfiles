@@ -18,11 +18,12 @@
 ## Worker の選択と起動
 - テンプレート名は `<役割>-<エージェント>` の形式。役割の本文は `~/.config/herdr-core/roles/<役割>.md` にある。
 - テンプレートで起動する: `hc run --bg --name <名前> --cwd <dir> <template> "<タスク>"`。
-- 起動結果の `first_message.sent` を確認する。false の場合は `hc read` で画面を確認し、原因（信頼ダイアログ等）を解消してから送る。
+- 起動結果の `first_message.sent` を確認する。false の場合は `hc read` で画面を確認する。信頼の確認（Trust this folder 等）なら、許可を代行せず人間に判断を仰ぐ。承認されたら `hc keys` で答え、テンプレートの本文（`awk 'f>=2{print} /^---$/{f++}' ~/.config/herdr-core/templates/<template>.md`）とタスクを合わせて `hc send` で送り直す（起動時の最初のメッセージには本文も含まれていたため）。新しいリポジトリや worktree の場所では、Codex・Claude とも信頼の確認が出る。
 - タスクには作業範囲（触ってよいファイル）・受入条件を必ず含める。
+- 依頼文で指示するコマンドは、そのテンプレートで許可されたものだけにする（例: 構文の確認は `node --check` ではなく `node --test <file>`）。テンプレートの frontmatter の `command` で許可を確かめる。
 - Worker の選び方（既定）: 実装は `developer-codex` または `developer-agy`、テストは `tester-claude`、調査は `researcher-claude`、レビューは実装者と別の AI（`reviewer-claude` / `reviewer-codex` / `reviewer-copilot`。Copilot は MAI Code 2 で、AI クレジットを消費する）。同じ成果物の実装・テスト・レビューを、同じ AI に重ねて担当させない。
 - 報告方法はエージェントごとに違う: Claude と agy は `hc send` で報告し、Codex（sandbox）と Copilot は最終回答で報告する。
-- Copilot は起動時に最初のメッセージを取りこぼす（`first_message.started: false`）。`hc wait <t>` で待ってから、テンプレートの本文（`awk 'f>=2{print} /^---$/{f++}' ~/.config/herdr-core/templates/<template>.md`）とタスクを `hc send` で送り直す。
+- Copilot は起動時に最初のメッセージを取りこぼす（`first_message.started: false`）。`hc wait <t>` で待ってから、上の行の手順でテンプレートの本文とタスクを `hc send` で送り直す。
 - agy は、新しいフォルダで初めて起動するとき「Trust this folder?」で blocked になる。初回セットアップや規約への同意も含め、人間の判断を待つ。
 
 ## 待機と完了判定
