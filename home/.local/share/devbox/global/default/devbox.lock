@@ -693,6 +693,42 @@
         }
       }
     },
+    "jdk21@latest": {
+      "last_modified": "2026-12-17T07:46:21Z",
+      "resolved": "github:NixOS/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575#jdk",
+      "source": "devbox-search",
+      "version": "21.0.13.1+2",
+      "systems": {
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/b0gr0i32k8yib4r9hynv1qwgngsx7iff-openjdk-21.0.13.1+2",
+              "default": true
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/p1mp0lnfl9jb82mv8hyy87kpv2rb09bg-openjdk-21.0.13.1+2-debug"
+            }
+          ],
+          "store_path": "/nix/store/b0gr0i32k8yib4r9hynv1qwgngsx7iff-openjdk-21.0.13.1+2"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/riggdjaxhxdg4xglph67i55g8kwndv8l-openjdk-21.0.13.1+2",
+              "default": true
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/7a2ngmzmzalw1f63l53n2n8zq56rq30z-openjdk-21.0.13.1+2-debug"
+            }
+          ],
+          "store_path": "/nix/store/riggdjaxhxdg4xglph67i55g8kwndv8l-openjdk-21.0.13.1+2"
+        }
+      }
+    },
     "jq@latest": {
       "last_modified": "2026-11-22T18:15:35Z",
       "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#jq",
@@ -1095,6 +1131,44 @@
             }
           ],
           "store_path": "/nix/store/spiw9l8hidwiwa9fvrnlm78aimbnyfbm-playwright-mcp-0.0.83"
+        }
+      }
+    },
+    "quint@latest": {
+      "last_modified": "2026-12-17T07:46:21Z",
+      "resolved": "github:NixOS/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575#quint",
+      "source": "devbox-search",
+      "version": "0.33.1",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/fr9xaw5q26hhacrgfad0c7n6bvihl4w6-quint-0.33.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/fr9xaw5q26hhacrgfad0c7n6bvihl4w6-quint-0.33.1"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/wa14xg8lrchcqy3arxrfsbfajfys3n14-quint-0.33.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/wa14xg8lrchcqy3arxrfsbfajfys3n14-quint-0.33.1"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/gic95spqiyhgkav1r6y3lnrjsndj5yml-quint-0.33.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/gic95spqiyhgkav1r6y3lnrjsndj5yml-quint-0.33.1"
         }
       }
     },

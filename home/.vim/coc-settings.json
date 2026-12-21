@@ -4,6 +4,12 @@
             "command": "elm-language-server",
             "filetypes": ["elm"],
             "rootPatterns": ["elm.json"]
+        },
+        "quint": {
+            "command": "npx",
+            "args": ["-y", "@informalsystems/quint-language-server", "--stdio"],
+            "filetypes": ["quint"],
+            "rootPatterns": [".git"]
         }
     },
 
