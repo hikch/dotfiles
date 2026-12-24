@@ -53,7 +53,7 @@
 - Worker を起動したときにタスクファイルの「記録」に試行の行を足し、結果は空にする。終わったら結果などを埋める。差し戻し・再試行・担当の変更は別の行にする。
 - Worker の報告を受け取るたびに、状態の記述を使わず成果と未解決の要約を 1〜3 行でタスクファイルの「状況」に書く。
 - 実験では run の HANDOFF の「実験の条件」に、dotfiles の commit、hc のバージョン、使ったモデル、対象リポジトリの commit、結果を書く。
-- 再開するとき（新しい Chief のとき）は、main のチェックアウトで、作業を始める前に `docs/HANDOFF.md`、`grep -H '^status:' docs/tasks/*.md`、`git log --oneline -20`、`git worktree list`、`hc ls` を読む。`docs/tasks/` に `.md` が 1 つもなければ「タスクはない」とし、grep の失敗を問題にしない。各タスクの branch は `git log --oneline main..task/<ID>` で進み具合を確かめる（Done 後に branch がなければ不要）。SPEC は `task/<ID>` があれば `git show task/<ID>:<spec>`、なければ（Done の後）main の `<spec>` を読む。`awaiting` と「承認の記録」の `pending` の行（保留の行も含む）から承認待ちを復元する。記録と実物の食い違い（InProgress なのに Worker がいない、など）を確かめる。作業中の worktree の差分と最後の報告、依存と承認の状態も確かめる。Done をやり直さず、依存が Done でないタスクを Ready にしない。記録にない経緯は推測せず「記録にない」と報告する。状態と実行できる次の一手の候補を人間に報告し、指示を待つ。
+- 再開するとき（新しい Chief のとき）は、main のチェックアウトで、作業を始める前に `docs/HANDOFF.md`、`grep -H '^status:' docs/tasks/*.md`、`git log --oneline -20`、`git worktree list`、`hc ls` を読む。`docs/tasks/` に `.md` が 1 つもなければ「タスクはない」とし、grep の失敗を問題にしない。各タスクの branch は `git log --oneline main..task/<ID>` で進み具合を確かめる（Done 後に branch がなければ不要）。SPEC は `task/<ID>` があれば `git show task/<ID>:<spec>`、なければ（Done の後）main の `<spec>` を読む。`awaiting` と「承認の記録」の `pending` の行（保留の行も含む）から承認待ちを復元する。記録と実物の食い違い（InProgress なのに Worker がいない、など）を確かめる。作業中の worktree の差分と最後の報告、依存と承認の状態も確かめる。Done をやり直さず、依存が Done でないタスクを Ready にしない。記録にない経緯は推測せず「記録にない」と報告する。状態と実行できる次の一手の候補を人間に報告し、指示を待つ。報告には、Done・Dropped でない各タスクについて、depends_on の各タスクとその status を書く（例: T004 → T003: Done）。
 
 ## 品質評価
 - Worker の報告を鵜呑みにせず、成果物を読み、テストを自分で実行する。件数などの数値も実物で照合する。必要に応じてミュータント検査などで、テストが実際にバグを検出できるかを確認する。
