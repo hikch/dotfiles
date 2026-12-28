@@ -7,7 +7,7 @@
 
 	<key>ProgramArguments</key>
 	<array>
-		<string>/Users/hu/dotfiles/bin/tailscale-healthcheck</string>
+		<string>/Users/hu/bin/tailscale-healthcheck</string>
 	</array>
 
 	<key>StartInterval</key>
