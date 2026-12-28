@@ -9,13 +9,23 @@
 #   - Acceptance 2: one valid JSON line with every item, no SSID/BSSID/IP/MAC.
 #   - Acceptance 3: "low" notified once after 2 consecutive lows, not again within
 #     6 hours; "recovery" notified once; no webhook.env -> still exits 0.
+#     "Low" is decided by the total Wi-Fi receive rate during the measurement
+#     (wifi_rx_mbps = Wi-Fi bytes_in * 8 / curl seconds / 1e6), not by the curl
+#     speed: a low curl speed with enough Wi-Fi receive (e.g. Transmission) is
+#     not low. A failed measurement, or no Wi-Fi receive amount, counts as low
+#     (no Wi-Fi rows, rows gone before/after the measurement, or a counter reset
+#     where the value after is smaller than before: wifi_rx_mbps is null).
 #   - Acceptance 4: boot time changed -> diff since previous run is null;
 #     logs older than 31 days are removed.
 #
-# JSON key names are not fixed by the SPEC, so the checks look at values
-# (injected through the stubs) rather than key names. Exceptions: the speed is
-# looked up under a key containing "mbps", and the Transmission state under a key
-# containing "transmission".
+# JSON key names are mostly not fixed by the SPEC, so the checks look at values
+# (injected through the stubs) rather than key names. Exceptions: the curl speed
+# is looked up under a key containing "mbps", the Transmission state under a key
+# containing "transmission", and the Wi-Fi receive total at .speed.wifi_rx_mbps
+# (named by the SPEC; null when it cannot be taken).
+#
+# Wi-Fi rx rates used below (bytes_in during the measurement / curl seconds):
+#   default delta 5123456 B: fast (0.25 s) -> 163.950592, slow (12.5 s) -> 3.27901184
 #
 # Every command listed above is replaced by a stub placed first in PATH.
 # HOME, the state dir and webhook.env live in a mktemp directory.
@@ -82,7 +92,7 @@ BOOT1=1766880000
 BOOT2=1766990000
 
 # measurement deltas injected by the netstat stub (after - before)
-D_WIFI_IN=5123456
+D_WIFI_IN=5123456 # default; a scenario can change it with set_wifi_in
 D_WIFI_OUT=234567
 D_LO=7770001
 D_UTUN_IN=3500   # utun0 1000 + utun3 2500
@@ -182,6 +192,8 @@ cat >"$STUB/netstat" <<'EOF'
 ctl=${WFM_STUB_CTL:?}
 k=$(/bin/cat "$ctl/netstat_k" 2>/dev/null || echo 0)
 if [ -f "$ctl/measured" ]; then a=1; else a=0; fi
+wd=$(/bin/cat "$ctl/wifi_in_d" 2>/dev/null || echo 5123456)
+nw=$(/bin/cat "$ctl/no_wifi" 2>/dev/null || echo 0)
 echo "$*" >>"$ctl/netstat_args"
 filter="" prev=""
 for x in "$@"; do
@@ -195,7 +207,7 @@ row() { # name mtu network address errs ibytes obytes
     printf "$fmt" "$1" "$2" "$3" "$4" 1000 "$5" "$6" 1000 "$5" "$7" "$5"
 }
 lo=$((600000000 + k + a * 7770001))
-w_in=$((2000000000 + k + a * 5123456))
+w_in=$((2000000000 + k + a * wd))
 w_out=$((300000000 + k + a * 234567))
 e1_in=$((900000000 + k + a * 9999991))
 e1_out=$((800000000 + k + a * 8888881))
@@ -206,9 +218,18 @@ row lo0 16384 127 localhost - "$lo" "$lo"
 row lo0 16384 ::1/128 ::1 - "$lo" "$lo"
 row en0 1500 '<Link#4>' 3c:22:fb:00:00:01 0 11111 22222
 row en1 1500 '<Link#5>' 82:1a:2b:3c:4d:5e 0 "$e1_in" "$e1_out"
-row en7 1500 '<Link#11>' a4:83:e7:12:34:56 0 "$w_in" "$w_out"
-row en7 1500 192.168.10 192.168.10.23 - "$w_in" "$w_out"
-row en7 1500 fe80::1c2b:3 fe80:b::1c2b:3d4e - "$w_in" "$w_out"
+# no_wifi: 1 = never, after = only after the measurement, before = only before it
+show_wifi=1
+case "$nw" in
+    1) show_wifi=0 ;;
+    after) [ "$a" = 1 ] && show_wifi=0 ;;
+    before) [ "$a" = 0 ] && show_wifi=0 ;;
+esac
+if [ "$show_wifi" = 1 ]; then
+    row en7 1500 '<Link#11>' a4:83:e7:12:34:56 0 "$w_in" "$w_out"
+    row en7 1500 192.168.10 192.168.10.23 - "$w_in" "$w_out"
+    row en7 1500 fe80::1c2b:3 fe80:b::1c2b:3d4e - "$w_in" "$w_out"
+fi
 row awdl0 1500 '<Link#12>' 5e:aa:bb:cc:dd:ee 0 5000 5000
 row utun0 1380 '<Link#13>' '' 0 "$u0_in" "$u0_out"
 row utun0 1380 fe80::abcd: fe80:d::abcd:1 - "$u0_in" "$u0_out"
@@ -391,12 +412,16 @@ set_now() { NOW=$1; echo "$1" >"$CTL/now"; }
 set_mode() { echo "$1" >"$CTL/speed_mode"; }
 set_boot() { echo "$1" >"$CTL/boottime"; }
 set_k() { echo "$1" >"$CTL/netstat_k"; }
+set_wifi_in() { echo "$1" >"$CTL/wifi_in_d"; }    # Wi-Fi bytes_in during the measurement (< 0: counter reset)
+set_no_wifi() { echo "$1" >"$CTL/no_wifi"; }      # 1: no Wi-Fi rows; after/before: none after/before the measurement
 local_date() { /bin/date -r "$NOW" "$@"; }
 
 set_now "$NOW_BASE"
 set_mode fast
 set_boot "$BOOT1"
 set_k 0
+set_wifi_in "$D_WIFI_IN"
+set_no_wifi 0
 echo 1 >"$CTL/transmission"
 echo inactive >"$CTL/awdl"
 echo "$WEBHOOK_URL" >"$CTL/webhook_url"
@@ -423,6 +448,8 @@ scenario() { # scenario <name> <state|-> <webhook|-> <min|->
     set_mode fast
     set_boot "$BOOT1"
     set_k 0
+    set_wifi_in "$D_WIFI_IN"
+    set_no_wifi 0
     echo 1 >"$CTL/transmission"
     echo inactive >"$CTL/awdl"
 }
@@ -504,6 +531,15 @@ mbps_approx() { # <json> <number>
         "$F_NUM $F_ABS $F_MBPS | any(.[]; num as \$n | \$n != null and ((\$n - \$v) | absd) <= 0.05)"
 }
 
+wifi_rx_approx() { # <json> <number>: .speed.wifi_rx_mbps is a number within 0.05
+    jqt "$1" --argjson v "$2" \
+        '.speed.wifi_rx_mbps | if type == "number" then ((. - $v) | if . < 0 then -. else . end) <= 0.05 else false end'
+}
+
+wifi_rx_null() { # <json>: .speed has wifi_rx_mbps and it is null
+    jqt "$1" '(.speed | type) == "object" and (.speed | has("wifi_rx_mbps")) and .speed.wifi_rx_mbps == null'
+}
+
 mbps_not_zero() { # <json>: no mbps value is 0
     jqt "$1" "$F_NUM $F_MBPS | all(.[]; num != 0)"
 }
@@ -531,6 +567,14 @@ pos() { # <text> <needle>: offset of the first occurrence
 payload_has() { # <word>: last Discord payload contains it (raw or JSON \u escaped)
     [ -f "$CTL/discord.last" ] || return 1
     grep -qF -- "$1" "$CTL/discord.last"
+}
+
+# payload_has_num <ERE of a number>: last Discord payload shows that number on
+# its own, not as part of another number (e.g. 125 must not match 195312500,
+# 3.2 must not match 3.27901184). A trailing "." is allowed only when no digit follows.
+payload_has_num() {
+    [ -f "$CTL/discord.last" ] || return 1
+    grep -qE -- "(^|[^0-9.])$1([^0-9.]|\\.([^0-9]|\$)|\$)" "$CTL/discord.last"
 }
 
 payload_has_word() { # <word> <\u escaped form>
@@ -586,6 +630,7 @@ check "a: HTTP code 200" has_num "$L" 200
 check "a: received bytes 5000000" has_num "$L" 5000000
 check "a: seconds 0.25" has_approx "$L" 0.25 0.0005
 check "a: Mbps 160 under a key containing 'mbps'" mbps_approx "$L" 160
+check "a: speed.wifi_rx_mbps = Wi-Fi rx $D_WIFI_IN B * 8 / 0.25 s = 163.95" wifi_rx_approx "$L" 163.950592
 check "a: Wi-Fi rx diff during measurement ($D_WIFI_IN)" has_num "$L" "$D_WIFI_IN"
 check "a: Wi-Fi tx diff during measurement ($D_WIFI_OUT)" has_num "$L" "$D_WIFI_OUT"
 check "a: lo0 diff during measurement ($D_LO)" has_num "$L" "$D_LO"
@@ -699,15 +744,19 @@ check "c: today's log written" test -f "$(log_file)"
 WH="$WORK/webhook.env"
 echo "DISCORD_WEBHOOK_URL=$WEBHOOK_URL" >"$WH"
 
+# Wi-Fi rx 21406250 B: slow (12.5 s) -> 13.7 Mbps (< 20), fast (0.25 s) -> 685 Mbps
 scenario "(d) low twice -> one notification; 6h suppression; recovery once" "$WORK/st-d" "$WH" -
+set_wifi_in 21406250
 step "d1" slow 0
-count_is "d: first low (3.2 Mbps) -> no notification" 0
-check "d: low record has Mbps 3.2" mbps_approx "$(last_line)" 3.2
+count_is "d: first low (Wi-Fi rx 13.7 Mbps) -> no notification" 0
+check "d: low record has curl Mbps 3.2" mbps_approx "$(last_line)" 3.2
+check "d: low record has speed.wifi_rx_mbps 13.7" wifi_rx_approx "$(last_line)" 13.7
 step "d2" slow 900
 count_is "d: second low in a row -> one notification" 1
 check "d: notification says low (低下)" payload_has_word "低下" '低下'
 check "d: notification uses Discord embeds" payload_has embeds
-check "d: notification has the speed (3.2)" payload_has 3.2
+check "d: notification has the curl speed (3.2)" payload_has_num '3\.20*'
+check "d: notification has the Wi-Fi rx total speed (13.7)" payload_has_num '13\.70*'
 check "d: notification has the Wi-Fi interface (en7)" payload_has en7
 check "d: notification has lo0" payload_has lo0
 check "d: notification has Transmit Rate (864)" payload_has 864
@@ -743,7 +792,9 @@ count_is "e: low, fine, low -> no notification" 0
 step "e4" fast 2700
 count_is "e: fine after the single low -> no recovery" 0
 
-scenario "(f) measurement failure twice -> low notification" "$WORK/st-f" "$WH" -
+# Wi-Fi rx is large (195312500 B); a failed measurement is low anyway.
+scenario "(f) measurement failure twice -> low notification (even with high Wi-Fi rx)" "$WORK/st-f" "$WH" -
+set_wifi_in 195312500
 step "f1" fail 0
 LF=$(last_line)
 check "f: failure is recorded (a line is written)" test "$(line_count)" = 1
@@ -756,15 +807,18 @@ check "f: notification says low (低下)" payload_has_word "低下" '低下'
 step "f3" fast 1800
 count_is "f: success after failures -> recovery notification" 2
 
-scenario "(g) WIFI_MONITOR_MIN_MBPS=200: 160 Mbps counts as low" "$WORK/st-g" "$WH" 200
+scenario "(g) WIFI_MONITOR_MIN_MBPS=200: Wi-Fi rx 163.95 Mbps counts as low" "$WORK/st-g" "$WH" 200
 step "g1" fast 0
 step "g2" fast 900
-count_is "g: 160 < 200 twice -> one notification" 1
+count_is "g: Wi-Fi rx 163.95 < 200 twice -> one notification" 1
 
-scenario "(h) WIFI_MONITOR_MIN_MBPS=160: 160 Mbps is not low (strictly below)" "$WORK/st-h" "$WH" 160
+# Wi-Fi rx 5000000 B / 0.25 s -> exactly 160 Mbps
+scenario "(h) WIFI_MONITOR_MIN_MBPS=160: Wi-Fi rx 160 Mbps is not low (strictly below)" "$WORK/st-h" "$WH" 160
+set_wifi_in 5000000
 step "h1" fast 0
+check "h: speed.wifi_rx_mbps is 160" wifi_rx_approx "$(last_line)" 160
 step "h2" fast 900
-count_is "h: 160 == threshold twice -> no notification" 0
+count_is "h: Wi-Fi rx 160 == threshold twice -> no notification" 0
 
 scenario "(i) webhook.env missing -> record only, exit 0" "$WORK/st-i" "$WORK/missing/webhook.env" -
 step "i1" slow 0
@@ -802,6 +856,95 @@ step "l3" slow 1800
 step "l4" slow 2700
 count_is "l: 3.2 Mbps < default 20 twice -> notification via default webhook.env" 1
 rm -f "$HOME/.config/tailscale-monitor/webhook.env"
+
+# ============================ (m) curl slow, Wi-Fi rx total high -> not low
+# Wi-Fi rx 195312500 B / 12.5 s -> 125 Mbps (2026-12-28 23:57 case: curl low
+# because Transmission receives a lot, Wi-Fi itself fine).
+scenario "(m) only curl is slow (Wi-Fi rx 125 Mbps) -> no low notification" "$WORK/st-m" "$WH" -
+set_wifi_in 195312500
+step "m1" slow 0
+LM=$(last_line)
+check "m: record has curl Mbps 3.2" mbps_approx "$LM" 3.2
+check "m: record has speed.wifi_rx_mbps 125" wifi_rx_approx "$LM" 125
+step "m2" slow 900
+count_is "m: curl 3.2 Mbps twice, Wi-Fi rx 125 Mbps -> no notification" 0
+step "m3" slow 1800
+count_is "m: curl 3.2 Mbps three times, Wi-Fi rx 125 Mbps -> no notification" 0
+set_wifi_in "$D_WIFI_IN"
+step "m4" slow 2700
+step "m5" slow 3600
+count_is "m: then Wi-Fi rx 3.28 Mbps twice -> one low notification" 1
+set_wifi_in 195312500
+step "m6" slow 4500
+count_is "m: curl still 3.2 Mbps but Wi-Fi rx back to 125 Mbps -> recovery" 2
+check "m: notification says recovery (回復)" payload_has_word "回復" '回復'
+check "m: recovery notification has the curl speed (3.2)" payload_has_num '3\.20*'
+# 125 alone (or 125.0...), not the 125 inside the en7 rx bytes 195312500
+check "m: recovery notification has the Wi-Fi rx total speed (125)" payload_has_num '125(\.0+)?'
+
+# ============================ (n) curl fast, Wi-Fi rx total low -> low
+# Wi-Fi rx 312500 B / 0.25 s -> 10 Mbps (< 20) while curl shows 160 Mbps.
+scenario "(n) curl 160 Mbps but Wi-Fi rx 10 Mbps -> low" "$WORK/st-n" "$WH" -
+set_wifi_in 312500
+step "n1" fast 0
+check "n: record has speed.wifi_rx_mbps 10" wifi_rx_approx "$(last_line)" 10
+count_is "n: first low -> no notification" 0
+step "n2" fast 900
+count_is "n: Wi-Fi rx 10 Mbps twice -> one low notification" 1
+check "n: notification says low (低下)" payload_has_word "低下" '低下'
+check "n: notification has the curl speed (160)" payload_has_num '160(\.0+)?'
+
+# ============================ (o) Wi-Fi rx amount cannot be taken -> low
+scenario "(o) no Wi-Fi rows in netstat -> wifi_rx_mbps null, counts as low" "$WORK/st-o" "$WH" -
+set_no_wifi 1
+step "o1" fast 0
+check "o: a line is written" test "$(line_count)" = 1
+check "o: speed.wifi_rx_mbps is null" wifi_rx_null "$(last_line)"
+count_is "o: first low -> no notification" 0
+step "o2" fast 900
+count_is "o: twice without Wi-Fi rx (curl 160 Mbps) -> one low notification" 1
+set_no_wifi 0
+step "o3" fast 1800
+count_is "o: Wi-Fi rx back (163.95 Mbps) -> recovery" 2
+
+# ============================ (p) Wi-Fi counter reset during the measurement -> low
+# After < before (delta -1000000): no Wi-Fi rx amount, so null and low even with curl 160 Mbps.
+scenario "(p) Wi-Fi counter goes down during the measurement -> wifi_rx_mbps null, low" "$WORK/st-p" "$WH" -
+set_wifi_in -1000000
+step "p1" fast 0
+LP=$(last_line)
+check "p: a line is written" test "$(line_count)" = 1
+check "p: speed.wifi_rx_mbps is null (not a negative speed)" wifi_rx_null "$LP"
+count_is "p: first low -> no notification" 0
+step "p2" fast 900
+count_is "p: counter reset twice (curl 160 Mbps) -> one low notification" 1
+check "p: notification says low (低下)" payload_has_word "低下" '低下'
+set_wifi_in "$D_WIFI_IN"
+step "p3" fast 1800
+check "p: normal counters -> speed.wifi_rx_mbps 163.95 again" wifi_rx_approx "$(last_line)" 163.950592
+count_is "p: Wi-Fi rx back -> recovery" 2
+
+# ============================ (q) Wi-Fi rows disappear during the measurement -> low
+scenario "(q) Wi-Fi rows gone after the measurement -> wifi_rx_mbps null, low" "$WORK/st-q" "$WH" -
+set_no_wifi after
+step "q1" fast 0
+check "q: a line is written" test "$(line_count)" = 1
+check "q: speed.wifi_rx_mbps is null" wifi_rx_null "$(last_line)"
+count_is "q: first low -> no notification" 0
+step "q2" fast 900
+count_is "q: Wi-Fi rows gone twice (curl 160 Mbps) -> one low notification" 1
+check "q: notification says low (低下)" payload_has_word "低下" '低下'
+set_no_wifi 0
+step "q3" fast 1800
+count_is "q: Wi-Fi rows back -> recovery" 2
+
+# Wi-Fi rows only appear after the measurement: no "before" value -> null, low
+scenario "(r) Wi-Fi rows missing before the measurement -> wifi_rx_mbps null, low" "$WORK/st-r" "$WH" -
+set_no_wifi before
+step "r1" fast 0
+check "r: speed.wifi_rx_mbps is null" wifi_rx_null "$(last_line)"
+step "r2" fast 900
+count_is "r: twice without a before value (curl 160 Mbps) -> one low notification" 1
 
 # ====================================================== network / sandbox guard
 echo ""

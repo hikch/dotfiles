@@ -68,6 +68,8 @@ BEGIN {
     seconds=speed[3] ~ /^[0-9]+([.][0-9]+)?$/ ? speed[3]+0 : 0
     ok=(rc==0 && http>=200 && http<300 && seconds>0)
     mbps=ok ? sprintf("%.6f",bytes*8/seconds/1000000) : "null"
+    wifi_rx_bytes=delta(a[1],b[1])
+    wifi_rx_mbps=(ok && wifi_rx_bytes!="null") ? sprintf("%.6f",wifi_rx_bytes*8/seconds/1000000) : "null"
     # nettop CSV repeats a header for each sample; keep only the second sample.
     sample=0
     while((getline line < (dir "/nettop"))>0) {
@@ -86,14 +88,14 @@ BEGIN {
     }; processes=processes "]"
     while((getline line < (dir "/wifi"))>0) {pos=index(line,":"); key=substr(line,1,pos-1); value=substr(line,pos+1); sub(/^[ \t]+/,"",key); sub(/^[ \t]+/,"",value); fields[key]=value}
     wifi="{\"phy_mode\":" quote(fields["PHY Mode"]) ",\"channel\":" quote(fields["Channel"]) ",\"signal_noise\":" quote(fields["Signal / Noise"] fields["Signal/Noise"]) ",\"transmit_rate\":" quote(fields["Transmit Rate"]) ",\"mcs_index\":" quote(fields["MCS Index"]) "}"
-    print "{\"timestamp\":" quote(stamp) ",\"boot_time\":" boot ",\"interface\":" quote(iface) ",\"speed\":{\"success\":" (ok?"true":"false") ",\"curl_exit_code\":" rc ",\"http_code\":" http ",\"bytes\":" bytes ",\"seconds\":" seconds ",\"mbps\":" mbps "},\"during_measurement\":" counters(a,b) ",\"since_previous\":" previous ",\"top_processes\":" processes ",\"wifi\":" wifi ",\"transmission_running\":" transmission ",\"awdl_status\":" quote(awdl) "}"
-    bad=(!ok || mbps+0<minimum+0); streak=bad?streak+1:0
+    print "{\"timestamp\":" quote(stamp) ",\"boot_time\":" boot ",\"interface\":" quote(iface) ",\"speed\":{\"success\":" (ok?"true":"false") ",\"curl_exit_code\":" rc ",\"http_code\":" http ",\"bytes\":" bytes ",\"seconds\":" seconds ",\"mbps\":" mbps ",\"wifi_rx_mbps\":" wifi_rx_mbps "},\"during_measurement\":" counters(a,b) ",\"since_previous\":" previous ",\"top_processes\":" processes ",\"wifi\":" wifi ",\"transmission_running\":" transmission ",\"awdl_status\":" quote(awdl) "}"
+    bad=(!ok || wifi_rx_mbps=="null" || wifi_rx_mbps+0<minimum+0); streak=bad?streak+1:0
     event=""; color=15158332
     if(bad && streak>=2 && (!active || now-last>=21600)) event="低下"
     if(!bad && active) {event="回復"; color=3066993}
     print streak,active,last > (dir "/alert")
     if(event!="") {
-        desc="速度: " (ok?mbps " Mbps":"測定失敗") "; " iface " RX: " delta(a[1],b[1]) " B; lo0 RX: " delta(a[3],b[3]) " B; 上位プロセス: " top "; Transmit Rate: " fields["Transmit Rate"] "; MCS: " fields["MCS Index"] "; 再発時の手順: docs/runbooks/imac-wifi-slow.md"
+        desc="速度: curl " (ok?mbps " Mbps":"測定失敗") "; Wi-Fi RX 合計: " (wifi_rx_mbps!="null"?wifi_rx_mbps " Mbps":"取得不可") "; " iface " RX: " wifi_rx_bytes " B; lo0 RX: " delta(a[3],b[3]) " B; 上位プロセス: " top "; Transmit Rate: " fields["Transmit Rate"] "; MCS: " fields["MCS Index"] "; 再発時の手順: docs/runbooks/imac-wifi-slow.md"
         print "{\"embeds\":[{\"title\":" quote("Wi-Fi " event) ",\"description\":" quote(desc) ",\"color\":" color ",\"timestamp\":" quote(embed_stamp) ",\"footer\":{\"text\":\"iMac-2020\"}}]}" > (dir "/payload")
         print streak,(bad?1:0),now > (dir "/sent")
     }
