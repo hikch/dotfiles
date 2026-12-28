@@ -24,9 +24,11 @@ iMac（iMac-2020）の Wi-Fi で、受信が約 3.6 Mbps に落ちて Wi-Fi の�
    - AWDL の状態（`ifconfig awdl0` の status）。
 2. 記録先: `${WIFI_MONITOR_STATE_DIR:-$HOME/.local/state/wifi-monitor}/YYYY-MM-DD.jsonl`。31 日より古いファイルは実行のたびに消す。状態ファイルも同じディレクトリ。
 3. 通知: `${WIFI_MONITOR_WEBHOOK_ENV:-$HOME/.config/tailscale-monitor/webhook.env}` の `DISCORD_WEBHOOK_URL` に送る（tailscale-healthcheck と同じ embed 形式）。
-   - 速度が `${WIFI_MONITOR_MIN_MBPS:-20}` Mbps 未満、または測定の失敗が **2 回続いたら** 「低下」を通知する。続いている間は 6 時間に 1 回まで。
+   - 「低い」の判定は、curl の速度ではなく、**測定中に Wi-Fi のインターフェースが受け取った合計の速度**（`during_measurement.wifi.bytes_in` × 8 ÷ curl の秒数、Mbps）で行う。これが `${WIFI_MONITOR_MIN_MBPS:-20}` Mbps 未満なら低い。理由: Transmission などが大量に受信していると、Wi-Fi が正常でも curl の速度は下がる（2026-12-28 23:57 の実測: curl 6.35 Mbps、同じ時間の Wi-Fi の受信は約 125 Mbps）。測定の失敗、または Wi-Fi の受信量が取れないときは低いとみなす。
+   - 記録の JSON の `speed` に、この合計の速度を `wifi_rx_mbps` として加える（取れなければ null）。
+   - 低い状態、または測定の失敗が **2 回続いたら** 「低下」を通知する。続いている間は 6 時間に 1 回まで。
    - 低下の通知のあと、しきい値以上に戻ったら「回復」を通知する。
-   - 通知の本文: 速度、Wi-Fi のインターフェースと lo0 の受信量、受信の多いプロセスの上位 3 つ、Transmit Rate、MCS、そして「再発時の手順: docs/runbooks/imac-wifi-slow.md」。
+   - 通知の本文: 速度（curl と Wi-Fi の受信の合計の両方）、Wi-Fi のインターフェースと lo0 の受信量、受信の多いプロセスの上位 3 つ、Transmit Rate、MCS、そして「再発時の手順: docs/runbooks/imac-wifi-slow.md」。
    - webhook.env がない、または未設定のときは、記録だけ行い、通知を飛ばす（エラー終了しない）。
 4. `hosts/iMac-2020/Library/LaunchAgents/local.wifi-monitor.plist`（新規）: `local.tailscale-monitor.plist` と同じ形式で、`StartInterval` 900、`RunAtLoad` true、出力は `~/.local/state/wifi-monitor/{stdout,stderr}.log`、`ProcessType` Background、`Nice` 1。`ProgramArguments` は `home/bin/wifi-monitor` が deploy される実際のパス（既存の tailscale-monitor の plist の書き方に合わせる。合わせられない理由があれば報告する）。
 5. `hosts/iMac-2020/CANDIDATES_HOST` に `Library/LaunchAgents/local.wifi-monitor.plist` を追加する。
@@ -51,7 +53,7 @@ iMac（iMac-2020）の Wi-Fi で、受信が約 3.6 Mbps に落ちて Wi-Fi の�
 ## 受入条件
 1. 変更は上の「作るもの」のファイル（7 の tailscale-monitor の plist を含む）、`home/Makefile` の test ターゲット、テストファイルだけ。
 2. JSON 1 行が有効な JSON で、上の項目をすべて含み、SSID・BSSID・IP・MAC を含まない。
-3. 速度の低下が 2 回続いたときだけ「低下」が 1 回通知され、6 時間以内の続きでは通知されない。戻ったら「回復」が 1 回通知される。webhook.env がなくても正常終了する。
+3. Wi-Fi の受信の合計の速度が、しきい値未満の状態が 2 回続いたときだけ（curl の速度だけが低いときは通知しない）「低下」が 1 回通知され、6 時間以内の続きでは通知されない。戻ったら「回復」が 1 回通知される。webhook.env がなくても正常終了する。
 4. 起動時刻が変わったとき、前回からの差分が null になる。31 日より古いログが消える。
 5. `make test` が成功する。
 6. iMac で deploy と `launchctl load` 後、15 分ごとに記録され、1 回の実行が 60 秒以内に終わる（Chief が確認）。
