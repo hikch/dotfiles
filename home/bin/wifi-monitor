@@ -1,0 +1,111 @@
+#!/bin/sh
+set -eu
+export LC_ALL=C
+umask 077
+state_dir=${WIFI_MONITOR_STATE_DIR:-$HOME/.local/state/wifi-monitor}
+webhook_env=${WIFI_MONITOR_WEBHOOK_ENV:-$HOME/.config/tailscale-monitor/webhook.env}
+minimum=${WIFI_MONITOR_MIN_MBPS:-20}
+mkdir -p "$state_dir"
+work=$(mktemp -d "$state_dir/.collect.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+find "$state_dir" -type f -name '????-??-??.jsonl' -mmin +44640 -delete
+stamp=$(date +%Y-%m-%dT%H:%M:%S%z)
+embed_stamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+day=$(date +%Y-%m-%d)
+now=$(date +%s)
+boot=$(sysctl -n kern.boottime | awk '{for(i=1;i<=NF;i++) if($i=="sec") {gsub(/,/,"",$(i+2)); print $(i+2); exit}}')
+iface=$(networksetup -listallhardwareports | awk '/^Hardware Port:/ {wifi=($0 ~ /Wi-Fi|AirPort/)} wifi && /^Device:/ {print $2; exit}')
+# Only link-layer rows: protocol/address rows repeat the same interface counters.
+snapshot() {
+    netstat -ib | awk -v wifi="$iface" '
+    NR==1 {for(i=1;i<=NF;i++) {if($i=="Ibytes") ib=i; if($i=="Obytes") ob=i}; next}
+    $3 ~ /^<Link#/ && ib && ob {
+        name=$1; sub(/\*$/, "", name)
+        if(seen[name]++) next
+        # Interfaces without a link address have one fewer whitespace field.
+        offset=($4 ~ /^[0-9]+$/ ? -1 : 0)
+        if(name==wifi) {wi=$(ib+offset); wo=$(ob+offset); found=1}
+        if(name=="lo0") {li=$(ib+offset); lo=$(ob+offset); loop=1}
+        if(name ~ /^utun/) {ui+=$(ib+offset); uo+=$(ob+offset)}
+    }
+    END {printf "%s %s %s %s %.0f %.0f\n",found?wi:"null",found?wo:"null",loop?li:"null",loop?lo:"null",ui,uo}'
+}
+snapshot > "$work/before"
+nettop -P -d -L 2 -s 5 -J bytes_in,bytes_out -x > "$work/nettop" 2>/dev/null &
+nettop_pid=$!
+curl_rc=0
+curl -sS -o /dev/null -m 30 -w '%{http_code} %{size_download} %{time_total}\n' \
+    'https://speed.cloudflare.com/__down?bytes=5000000' > "$work/speed" 2>/dev/null || curl_rc=$?
+snapshot > "$work/after"
+wait "$nettop_pid" || :
+system_profiler SPAirPortDataType 2>/dev/null | awk '
+/Current Network Information:/ {current=1; next}
+current && /Other Local Wi-Fi Networks:/ {exit}
+current && /^[[:space:]]*(PHY Mode|Channel|Signal \/ Noise|Signal\/Noise|Transmit Rate|MCS Index):/ {print}' > "$work/wifi"
+transmission=false
+if pgrep -x Transmission >/dev/null 2>&1; then transmission=true; fi
+awdl=$(ifconfig awdl0 2>/dev/null | awk '/status:/ {print $2; exit}' || :)
+# State is data, never shell code. The first line holds boot/interface/counters.
+if [ -f "$state_dir/state" ]; then cp "$state_dir/state" "$work/previous"; else : > "$work/previous"; fi
+printf '%s\n' "$boot $iface $(cat "$work/after")" > "$work/state"
+awk -v stamp="$stamp" -v embed_stamp="$embed_stamp" -v boot="${boot:-null}" -v iface="$iface" -v rc="$curl_rc" \
+    -v transmission="$transmission" -v awdl="$awdl" -v minimum="$minimum" -v now="$now" -v dir="$work" '
+function quote(s, t,i,c) {t="\""; for(i=1;i<=length(s);i++) {c=substr(s,i,1); if(c=="\\" || c=="\"") t=t "\\" c; else if(c=="\t") t=t "\\t"; else if(c=="\r") t=t "\\r"; else if(c=="\n") t=t "\\n"; else if(c ~ /[[:cntrl:]]/) t=t "?"; else t=t c}; return t "\""}
+function delta(a,b) {return a=="null" || b=="null" || a<b ? "null" : sprintf("%.0f",a-b)}
+function counters(a,b, j,s) {s="{"; for(j=1;j<=3;j++) {s=s (j>1?",":"") quote(j==1?"wifi":j==2?"lo0":"utun") ":{\"bytes_in\":" delta(a[j*2-1],b[j*2-1]) ",\"bytes_out\":" delta(a[j*2],b[j*2]) "}"}; return s "}"}
+BEGIN {
+    getline line < (dir "/before"); split(line,b," ")
+    getline line < (dir "/after"); split(line,a," ")
+    line=""; getline line < (dir "/previous"); split(line,p," ")
+    previous="null"
+    if(boot!="null" && p[1]==boot && p[2]==iface) {for(i=1;i<=6;i++) old[i]=p[i+2]; previous=counters(a,old)}
+    line=""; getline line < (dir "/previous"); split(line,alert," ")
+    streak=alert[1]+0; active=alert[2]+0; last=alert[3]+0
+    getline line < (dir "/speed"); split(line,speed," ")
+    http=speed[1] ~ /^[0-9][0-9][0-9]$/ ? speed[1]+0 : 0
+    bytes=speed[2] ~ /^[0-9]+([.][0-9]+)?$/ ? speed[2]+0 : 0
+    seconds=speed[3] ~ /^[0-9]+([.][0-9]+)?$/ ? speed[3]+0 : 0
+    ok=(rc==0 && http>=200 && http<300 && seconds>0)
+    mbps=ok ? sprintf("%.6f",bytes*8/seconds/1000000) : "null"
+    # nettop CSV repeats a header for each sample; keep only the second sample.
+    sample=0
+    while((getline line < (dir "/nettop"))>0) {
+        n=split(line,f,",")
+        if(line ~ /bytes_in/ && line ~ /bytes_out/) {sample++; header_n=n; for(i=1;i<=n;i++) {if(f[i]=="bytes_in") bi=i; if(f[i]=="bytes_out") bo=i}; continue}
+        # The time column in the header is absent from process rows.
+        offset=(n<header_n ? -1 : 0)
+        if(sample==2 && bi && bo && f[bi+offset] ~ /^[0-9]+$/ && f[bo+offset] ~ /^[0-9]+$/ && f[bi+offset-1]!="") {
+            count++; names[count]=f[bi+offset-1]; ins[count]=f[bi+offset]+0; outs[count]=f[bo+offset]+0
+        }
+    }
+    processes="["; top=""
+    for(k=1;k<=5 && k<=count;k++) {best=0; for(i=1;i<=count;i++) if(!used[i] && (!best || ins[i]>ins[best])) best=i; used[best]=1
+        processes=processes (k>1?",":"") "{\"name\":" quote(names[best]) ",\"bytes_in\":" sprintf("%.0f",ins[best]) ",\"bytes_out\":" sprintf("%.0f",outs[best]) "}"
+        if(k<=3) top=top (k>1?", ":"") names[best] " " sprintf("%.0f",ins[best]) " B"
+    }; processes=processes "]"
+    while((getline line < (dir "/wifi"))>0) {pos=index(line,":"); key=substr(line,1,pos-1); value=substr(line,pos+1); sub(/^[ \t]+/,"",key); sub(/^[ \t]+/,"",value); fields[key]=value}
+    wifi="{\"phy_mode\":" quote(fields["PHY Mode"]) ",\"channel\":" quote(fields["Channel"]) ",\"signal_noise\":" quote(fields["Signal / Noise"] fields["Signal/Noise"]) ",\"transmit_rate\":" quote(fields["Transmit Rate"]) ",\"mcs_index\":" quote(fields["MCS Index"]) "}"
+    print "{\"timestamp\":" quote(stamp) ",\"boot_time\":" boot ",\"interface\":" quote(iface) ",\"speed\":{\"success\":" (ok?"true":"false") ",\"curl_exit_code\":" rc ",\"http_code\":" http ",\"bytes\":" bytes ",\"seconds\":" seconds ",\"mbps\":" mbps "},\"during_measurement\":" counters(a,b) ",\"since_previous\":" previous ",\"top_processes\":" processes ",\"wifi\":" wifi ",\"transmission_running\":" transmission ",\"awdl_status\":" quote(awdl) "}"
+    bad=(!ok || mbps+0<minimum+0); streak=bad?streak+1:0
+    event=""; color=15158332
+    if(bad && streak>=2 && (!active || now-last>=21600)) event="低下"
+    if(!bad && active) {event="回復"; color=3066993}
+    print streak,active,last > (dir "/alert")
+    if(event!="") {
+        desc="速度: " (ok?mbps " Mbps":"測定失敗") "; " iface " RX: " delta(a[1],b[1]) " B; lo0 RX: " delta(a[3],b[3]) " B; 上位プロセス: " top "; Transmit Rate: " fields["Transmit Rate"] "; MCS: " fields["MCS Index"] "; 再発時の手順: docs/runbooks/imac-wifi-slow.md"
+        print "{\"embeds\":[{\"title\":" quote("Wi-Fi " event) ",\"description\":" quote(desc) ",\"color\":" color ",\"timestamp\":" quote(embed_stamp) ",\"footer\":{\"text\":\"iMac-2020\"}}]}" > (dir "/payload")
+        print streak,(bad?1:0),now > (dir "/sent")
+    }
+}' > "$work/record"
+cat "$work/record" >> "$state_dir/$day.jsonl"
+if [ -f "$webhook_env" ]; then . "$webhook_env"; fi
+if [ -f "$work/payload" ] && [ -n "${DISCORD_WEBHOOK_URL:-}" ] && 
+    [ "$DISCORD_WEBHOOK_URL" != 'https://discord.com/api/webhooks/YOUR_WEBHOOK_ID/YOUR_WEBHOOK_TOKEN' ]; then
+    if curl -fsS -m 15 -X POST -H 'Content-Type: application/json' \
+        -d "$(cat "$work/payload")" "$DISCORD_WEBHOOK_URL" >/dev/null 2>&1; then
+        cp "$work/sent" "$work/alert"
+    fi
+fi
+cat "$work/alert" >> "$work/state"
+mv "$work/state" "$state_dir/state"
