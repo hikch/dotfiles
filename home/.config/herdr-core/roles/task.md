@@ -23,7 +23,7 @@ decisions: []
 ## 目的
 （SPEC の場所と目的の要約 1〜2 行。受入条件の正は SPEC）
 ## 状況
-（Worker への依頼文の要点を書く。節目ごとに 1〜3 行で更新。古い状況は消してよい。経緯は git log に残る）
+（Worker への依頼文の要点を書く。節目ごとに 1〜3 行で更新。古い状況は消してよい。ただし、結果が空の行の依頼文の要点は、その行が埋まるまで消さない。経緯は git log に残る）
 ## 未解決
 ## 承認の記録
 - <承認 ID>: pending — <判断が必要な事項 1 行>（選択肢 A/B…、推奨 X）
@@ -46,8 +46,9 @@ decisions: []
 
 - `mode` はタスクごとに `Interactive` / `Supervised` / `Autonomous` の固定の語で書く。リポジトリ全体や Chief のモードは作らず、HANDOFF には書かない。
 - 既定は `Interactive`。`mode` がない既存のタスクも `Interactive` として読む。既存のファイルは書き直さなくてよい。読めない値や迷う場面も `Interactive` として扱う。
-- 新しいタスクは、人間の指示がなければ `Interactive` で作る。Worker の報告から作る Proposed と、Autonomous の事前承認で作るタスクも `Interactive`。
-- 書くのは人間の指示を受けた Chief。「承認の記録」に `- <日付>: 人間の指示で mode を Supervised に変更` の形で残す。既定で作った場合も、その旨を残す。上げる提案は approval.md の承認要求（L2）で伺う。
+- 新しいタスクは、人間の指示がなければ `Interactive` で作る。Worker の報告から作る Proposed と、事前承認で Ready にするタスクも `Interactive`。
+- 書くのは人間の指示を受けた Chief。「承認の記録」に `- <日付>: 人間の指示で mode を Supervised に変更` の形で残す。Supervised にするときは、上限の値（chief.md「上限」）と再試行の数え方も同じ承認の記録に書く。書いていなければ Interactive として扱う。上げる提案は approval.md の承認要求（L2）で伺う。
+- `~/projects/HerdrTest/Docs/plans/phase3-modes-resume.md` の 1-6 節の前提をすべて満たすまで `mode: Autonomous` を書かない。書かれていたら `Interactive` として読む。
 - Chief は自分の判断で `mode` を変えない。止まる条件に当たったら止まって待つ。途中で人間が変更した値は、Chief が次に判断する操作から効く。動いている Worker は止めない。
 - Worker にモードは伝えない。各モードの承認は approval.md、進行と停止は chief.md に従う。
 
