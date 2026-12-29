@@ -12,6 +12,7 @@
 id: T002
 title: <名前>
 status: Proposed
+mode: Interactive
 awaiting: []
 branch: task/T002
 depends_on: [T001]
@@ -22,7 +23,7 @@ decisions: []
 ## 目的
 （SPEC の場所と目的の要約 1〜2 行。受入条件の正は SPEC）
 ## 状況
-（節目ごとに 1〜3 行で更新。古い状況は消してよい。経緯は git log に残る）
+（Worker への依頼文の要点を書く。節目ごとに 1〜3 行で更新。古い状況は消してよい。経緯は git log に残る）
 ## 未解決
 ## 承認の記録
 - <承認 ID>: pending — <判断が必要な事項 1 行>（選択肢 A/B…、推奨 X）
@@ -37,8 +38,18 @@ decisions: []
 - ミュータント（検出/全体）は Chief が検査したときだけ書く。
 - 結果: `accepted`（合格）/ `returned`（差し戻し）/ `aborted`（中断）/ `reassigned`（担当の変更）/ `violation`（Chief の委譲違反）。
 - 原因の分類: `spec-gap`（仕様の不備）/ `spec-misread`（仕様の読み違い）/ `impl-bug` / `test-gap` / `permission`（許可・環境）/ `request-gap`（Chief の依頼文の不備）/ `delegation`（Chief の委譲違反）/ `other`。
+- 落ちた・止めた試行の原因の分類は `other` とし、落ちたこと・止めたことと分かる理由を書く。語は増やさない。
 - Chief の委譲違反は、タスクに属するものはその「記録」、属さないものはそのリポジトリの HANDOFF の「Chief の記録」に、この表と同じ列で 1 行残す。`issues.md` 側はその行へのリンクだけにする。Worker 欄は Chief、結果は `violation`、原因の分類は `delegation` とし、理由を書く。
-- 状態名・結果・原因の分類は英語の固定の語。front matter のキー（`id`・`title`・`status`・`awaiting`・`branch`・`depends_on`・`spec`・`decisions`）も固定し、別の語に変えない。
+- 状態名・結果・原因の分類は英語の固定の語。front matter のキー（`id`・`title`・`status`・`mode`・`awaiting`・`branch`・`depends_on`・`spec`・`decisions`）も固定し、別の語に変えない。
+
+## モード
+
+- `mode` はタスクごとに `Interactive` / `Supervised` / `Autonomous` の固定の語で書く。リポジトリ全体や Chief のモードは作らず、HANDOFF には書かない。
+- 既定は `Interactive`。`mode` がない既存のタスクも `Interactive` として読む。既存のファイルは書き直さなくてよい。読めない値や迷う場面も `Interactive` として扱う。
+- 新しいタスクは、人間の指示がなければ `Interactive` で作る。Worker の報告から作る Proposed と、Autonomous の事前承認で作るタスクも `Interactive`。
+- 書くのは人間の指示を受けた Chief。「承認の記録」に `- <日付>: 人間の指示で mode を Supervised に変更` の形で残す。既定で作った場合も、その旨を残す。上げる提案は approval.md の承認要求（L2）で伺う。
+- Chief は自分の判断で `mode` を変えない。止まる条件に当たったら止まって待つ。途中で人間が変更した値は、Chief が次に判断する操作から効く。動いている Worker は止めない。
+- Worker にモードは伝えない。各モードの承認は approval.md、進行と停止は chief.md に従う。
 
 ## 状態
 
