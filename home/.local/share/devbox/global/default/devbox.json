@@ -13,6 +13,7 @@
     "git-filter-repo":                 "latest",
     "github-copilot-cli":              "latest",
     "gitleaks":                        "latest",
+    "github:NousResearch/hermes-agent/v1.1.2": "",
     "google-cloud-sql-proxy":          "latest",
     "herdr":                           "latest",
     "jdk21":                           "latest",
