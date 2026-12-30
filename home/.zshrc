@@ -127,3 +127,8 @@ done
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:/Users/hu/.lmstudio/bin"
 # End of LM Studio CLI section
+# ~/.local/bin (herdr-core hc, Hermes Agent). Matches the PATH check in Hermes install.sh so it does not append its own line.
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
