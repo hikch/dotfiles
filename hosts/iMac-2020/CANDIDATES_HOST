@@ -5,6 +5,7 @@
 # LaunchAgents (host-specific automation)
 Library/LaunchAgents/local.tailscale-monitor.plist
 Library/LaunchAgents/local.wifi-monitor.plist
+Library/LaunchAgents/local.herdr-login.plist
 
 # Intel-specific Devbox global environment
 .local/share/devbox/global/default

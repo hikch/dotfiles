@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+
+HERDR_LOGIN_HC=${HERDR_LOGIN_HC:-$HOME/.local/bin/hc}
+HERDR_LOGIN_SSH_ADD=${HERDR_LOGIN_SSH_ADD:-/usr/bin/ssh-add}
+
+log() {
+    printf '%s %s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$1"
+}
+
+if [ -z "${SSH_AUTH_SOCK:-}" ]; then
+    log 'ssh_auth_sock=missing'
+    exit 2
+fi
+log 'ssh_auth_sock=set'
+
+if "$HERDR_LOGIN_SSH_ADD" --apple-load-keychain >/dev/null 2>&1; then
+    log 'ssh_add=ok'
+else
+    log "ssh_add=failed rc=$?"
+fi
+
+if "$HERDR_LOGIN_HC" server restart --fresh; then
+    log 'hc=restart ok'
+    exit 0
+else
+    log "hc=restart failed rc=$?"
+fi
+
+if "$HERDR_LOGIN_HC" server start; then
+    log 'hc=start ok'
+    exit 0
+else
+    log "hc=start failed rc=$?"
+    exit 1
+fi
