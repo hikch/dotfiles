@@ -146,13 +146,14 @@ all_lines_stamped() {
 # the time prefix is close to now (same date, local zone offset)
 stamp_is_now() {
     _first=$(grep -E "$TS_RE" "$OUT" | head -n 1)
+    _stamp=${_first%% *}
     _today=$(date '+%Y-%m-%dT')
     _zone=$(date '+%z')
-    case "$_first" in
-        "$_today"*) ;;
-        *) return 1 ;;
+    # quoted patterns in case are literal (no regex: %z contains '+')
+    case "$_stamp" in
+        "$_today"*"$_zone") return 0 ;;
     esac
-    printf '%s\n' "$_first" | grep -qE "^[^ ]*${_zone} "
+    return 1
 }
 
 calls_are() { # calls_are <file> <line>...: recorded calls are exactly these
