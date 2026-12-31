@@ -24,7 +24,8 @@ elif command -v brew >/dev/null 2>&1; then
 fi
 
 # Devbox global shellenv (if installed)
-if command -v devbox >/dev/null 2>&1; then
+# Skip until the Nix volume is mounted; otherwise devbox tries to install Nix.
+if command -v devbox >/dev/null 2>&1 && [ -d /nix/store ]; then
   eval "$(devbox global shellenv -q)"
 fi
 
