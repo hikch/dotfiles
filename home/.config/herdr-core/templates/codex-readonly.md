@@ -1,6 +1,6 @@
 ---
 name: codex-readonly
-description: Codex, sandbox read-only, no network; reports as final answer
+description: Codex, sandbox read-only, no network; -a on-request (leaving the sandbox needs human approval); reports as final answer
 command: codex --no-daemon -s read-only -a on-request
 ---
 報告: この環境はネットワークがなく hc を使えない。結果は最終回答に書く。完了は「完了: 」、中断は「中断: 」で始める。
