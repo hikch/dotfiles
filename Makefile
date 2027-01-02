@@ -29,6 +29,11 @@ BREWFILE          := $(ROOT)/.Brewfile
 HOST_BREWFILE     := $(ROOT)/hosts/$(HOST).Brewfile
 LOCAL_BREWFILE    := $(ROOT)/.Brewfile.local
 
+FIND_BREW = if [ -x /opt/homebrew/bin/brew ]; then printf '%s\n' /opt/homebrew/bin/brew; \
+	elif [ -x /usr/local/bin/brew ]; then printf '%s\n' /usr/local/bin/brew; \
+	else command -v brew; fi
+BREW_ENV = brew_bin=$$($(FIND_BREW)) && brew_env=$$("$$brew_bin" shellenv) && eval "$$brew_env"
+
 
 # ========================================
 # Delegated Targets (home/Makefile)
@@ -219,72 +224,71 @@ doctor/ssh:  ## Check SSH configuration and permissions
 .PHONY: homebrew
 homebrew:  ## Install homebrew packages
 ifeq  "$(OSNAME)" "Darwin"
-	ls /opt/homebrew/bin/brew || \
+	@{ $(FIND_BREW); } >/dev/null || \
 		/bin/bash -c "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-	eval "$$(/opt/homebrew/bin/brew shellenv)"; \
-		brew bundle --file="./.Brewfile" 2>&1 || true
+	@$(BREW_ENV) && { "$$brew_bin" bundle --file="./.Brewfile" 2>&1 || true; }
 endif
 
 # ---- Brew bundle operations ----
 .PHONY: brew/setup
 brew/setup: ## Install/upgrade packages from .Brewfile (and host include)
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew bundle --file=$(BREWFILE)
+	@$(BREW_ENV) && "$$brew_bin" bundle --file=$(BREWFILE)
 
 .PHONY: brew/check
 brew/check: ## Check if everything is satisfied (with details)
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew bundle check --file=$(BREWFILE) --verbose
+	@$(BREW_ENV) && "$$brew_bin" bundle check --file=$(BREWFILE) --verbose
 
 .PHONY: brew/cleanup
 brew/cleanup: ## Show removable packages not in Brewfiles
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew bundle cleanup --file=$(BREWFILE)
+	@$(BREW_ENV) && "$$brew_bin" bundle cleanup --file=$(BREWFILE)
 	@echo "Run 'make brew/cleanup-force' to actually remove."
 
 .PHONY: brew/cleanup-force
 brew/cleanup-force: ## Remove packages not in Brewfiles
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew bundle cleanup --file=$(BREWFILE) --force
+	@$(BREW_ENV) && "$$brew_bin" bundle cleanup --file=$(BREWFILE) --force
 
 .PHONY: brew/outdated
 brew/outdated: ## Show outdated packages
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew outdated || true
+	@$(BREW_ENV) && "$$brew_bin" outdated || true
 
 .PHONY: brew/upgrade
 brew/upgrade: ## Upgrade all (formulae & casks)
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew update && brew upgrade && brew upgrade --cask || true
+	@$(BREW_ENV) && "$$brew_bin" update && "$$brew_bin" upgrade && "$$brew_bin" upgrade --cask || true
 
 .PHONY: brew/dump-actual
 brew/dump-actual: ## Snapshot current state to Brewfile.actual
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew bundle dump --describe --force --file=$(ROOT)/Brewfile.actual
+	@$(BREW_ENV) && "$$brew_bin" bundle dump --describe --force --file=$(ROOT)/Brewfile.actual
 	@echo "Wrote snapshot: $(ROOT)/Brewfile.actual"
 
 # ---- convenience for adding entries ----
 .PHONY: brew/add
 brew/add: ## Add package to common .Brewfile (e.g., make brew/add NAME=jq)
 	@test -n "$(NAME)" || (echo "NAME is required (e.g., make brew/add NAME=jq)"; exit 1)
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew bundle add --file=$(BREWFILE) $(NAME)
+	@$(BREW_ENV) && "$$brew_bin" bundle add --file=$(BREWFILE) $(NAME)
 
 .PHONY: brew/host-add
 brew/host-add: ## Add package to host Brewfile (e.g., make brew/host-add NAME=jq-foo)
 	@test -n "$(NAME)" || (echo "NAME is required (e.g., make brew/host-add NAME=jq)"; exit 1)
 	@mkdir -p $(ROOT)/hosts
 	@if [ ! -f $(HOST_BREWFILE) ]; then echo "# $(HOST) only" > $(HOST_BREWFILE); fi
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew bundle add --file=$(HOST_BREWFILE) $(NAME)
+	@$(BREW_ENV) && "$$brew_bin" bundle add --file=$(HOST_BREWFILE) $(NAME)
 
 .PHONY: brew/cask-add
 brew/cask-add: ## Add cask to common .Brewfile (e.g., make brew/cask-add NAME=iterm2)
 	@test -n "$(NAME)" || (echo "NAME is required (e.g., make brew/cask-add NAME=iterm2)"; exit 1)
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew bundle add --file=$(BREWFILE) --cask $(NAME)
+	@$(BREW_ENV) && "$$brew_bin" bundle add --file=$(BREWFILE) --cask $(NAME)
 
 .PHONY: brew/host-cask-add
 brew/host-cask-add: ## Add cask to host Brewfile (e.g., make brew/host-cask-add NAME=anydesk)
 	@test -n "$(NAME)" || (echo "NAME is required (e.g., make brew/host-cask-add NAME=anydesk)"; exit 1)
 	@mkdir -p $(ROOT)/hosts
 	@if [ ! -f $(HOST_BREWFILE) ]; then echo "# $(HOST) only" > $(HOST_BREWFILE); fi
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew bundle add --file=$(HOST_BREWFILE) --cask $(NAME)
+	@$(BREW_ENV) && "$$brew_bin" bundle add --file=$(HOST_BREWFILE) --cask $(NAME)
 
 .PHONY: brew/tap-add
 brew/tap-add: ## Add tap to common .Brewfile (e.g., make brew/tap-add NAME=homebrew/ffmpeg)
 	@test -n "$(NAME)" || (echo "NAME is required (e.g., make brew/tap-add NAME=homebrew/ffmpeg)"; exit 1)
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew tap $(NAME) && brew bundle dump --force --file=$(BREWFILE)
+	@$(BREW_ENV) && "$$brew_bin" tap $(NAME) && "$$brew_bin" bundle dump --force --file=$(BREWFILE)
 
 
 # ==========================================
@@ -300,7 +304,7 @@ packages/update:  ## Update all packages
 	@$(DEVBOX_SHELL) devbox global update
 	@echo ""
 	@echo "=== Updating Homebrew packages ==="
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew update && brew upgrade && brew upgrade --cask || true
+	@$(BREW_ENV) && "$$brew_bin" update && "$$brew_bin" upgrade && "$$brew_bin" upgrade --cask || true
 
 .PHONY: packages/status
 packages/status:  ## Show package status
@@ -308,7 +312,7 @@ packages/status:  ## Show package status
 	@devbox global list
 	@echo ""
 	@echo "=== Homebrew outdated ==="
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew outdated || true
+	@$(BREW_ENV) && "$$brew_bin" outdated || true
 
 .PHONY: devbox/cleanup
 devbox/cleanup:  ## Remove Devbox cache and rebuild
@@ -331,7 +335,7 @@ packages/doctor:  ## Run health checks on package managers
 	@echo "=== Package Manager Health Check ==="
 	@echo ""
 	@echo "--- Homebrew ---"
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew doctor || true
+	@$(BREW_ENV) && "$$brew_bin" doctor || true
 	@echo ""
 	@echo "--- Devbox ---"
 	@echo "Version: $$(devbox version)"
@@ -348,7 +352,7 @@ packages/outdated:  ## Show outdated packages with details
 	@echo "=== Outdated Packages ==="
 	@echo ""
 	@echo "--- Homebrew ---"
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew outdated --greedy --verbose || echo "All up to date"
+	@$(BREW_ENV) && "$$brew_bin" outdated --greedy --verbose || echo "All up to date"
 	@echo ""
 	@echo "--- Devbox ---"
 	@echo "Devbox uses latest nixpkgs. Run 'devbox global update' to update."
@@ -357,7 +361,7 @@ packages/outdated:  ## Show outdated packages with details
 packages/search:  ## Search for package (PKG=name)
 	@test -n "$(PKG)" || (echo "Usage: make packages/search PKG=jq"; exit 1)
 	@echo "=== Homebrew ==="
-	@eval "$$(/opt/homebrew/bin/brew shellenv)" && brew search $(PKG) | head -20
+	@$(BREW_ENV) && "$$brew_bin" search $(PKG) | head -20
 	@echo ""
 	@echo "=== Devbox ==="
 	@devbox search $(PKG) 2>/dev/null | head -20 || echo "Install devbox to search"
@@ -381,8 +385,10 @@ packages/add:  ## Add package (TYPE=cli|gui PKG=name)
 
 .PHONY: devbox-install
 devbox-install:  ## Install Devbox package manager
-	@echo "Installing Devbox..."
-	curl -fsSL https://get.jetify.com/devbox | bash
+	@if ! command -v devbox >/dev/null 2>&1; then \
+		echo "Installing Devbox..."; \
+		curl -fsSL https://get.jetify.com/devbox | bash; \
+	fi
 
 .PHONY: devbox-global-install
 devbox-global-install:  ## Install global Devbox packages

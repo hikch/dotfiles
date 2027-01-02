@@ -44,7 +44,9 @@ OSNAME     := $(shell uname -s)
 HOST       ?= $(shell hostname -s)
 HOSTS_DIR  ?= $(ROOT)/hosts
 HOST_DIR   := $(HOSTS_DIR)/$(HOST)
-HOST_CANDIDATES := $(shell if [ -f "$(HOST_DIR)/CANDIDATES_HOST" ]; then grep -v '^\#' "$(HOST_DIR)/CANDIDATES_HOST" | grep -v '^$$'; fi)
+# Pass a literal hash to grep on both older and newer versions of GNU Make.
+HASH := \#
+HOST_CANDIDATES := $(shell if [ -f "$(HOST_DIR)/CANDIDATES_HOST" ]; then grep -v '^$(HASH)' "$(HOST_DIR)/CANDIDATES_HOST" | grep -v '^$$'; fi)
 # Host-managed paths must not be overwritten by shared partial links.
 SHARED_PARTIAL_LINKS := $(filter-out $(HOST_CANDIDATES),$(PARTIAL_LINKS))
 
