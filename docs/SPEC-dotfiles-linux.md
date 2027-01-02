@@ -42,6 +42,11 @@
 - L7 `home/.gitconfig` の `excludesfile = /Users/hu/.gitignore_global`: Linux では存在しないパス。`~/.gitignore_global` にする（git は `~` を展開する）。
 - L8 `home/tests/test_deploy.sh` の `#!/bin/bash`: NixOS では実行できない。`#!/usr/bin/env bash` にするなど、macOS と Linux の両方で `make test` が動くようにする。
 - L9 ルートの `Makefile` の `claude-mcp`・`agy-mcp`: レシピの bash で `eval "$(devbox global shellenv 2>/dev/null)"` を実行する。環境の `SHELL` が fish だと fish の書き方が出て壊れる（L4 と同じ）。POSIX の書き方で出させる。
+- L10 テストの Linux 対応: NixOS の `/usr/bin` と `/bin` には `env` と `sh` しかない。`home/tests/test_linux_compat.sh` は道具を `/usr/bin:/bin:/usr/sbin:/sbin` の固定の PATH で探さず、テストを始めたときの PATH から探す（偽物の道具を入れた一時ディレクトリを先に置く作りは変えない）。`shasum` のような macOS にしかない道具に頼らない。`home/tests/test_wifi_monitor.sh` は macOS 専用の `home/bin/wifi-monitor`（`networksetup` を使う）のテストなので、macOS 以外の `make test` では理由を表示して飛ばす。
+
+### R: レビューの指摘（macOS の既存の動作を保つ）
+- R1 ルートの `Makefile` の `homebrew` ターゲットは、これまでどおり実行するコマンドを表示する（先頭の `@` を付けない）。`home/Makefile` の `make fish` は、これまでどおり `fisher update` が失敗しても続けて `fisher install jethrokuan/z jethrokuan/fzf` に進む（conf.d の復元は必ず行う）。
+- R2 `make fish` の conf.d の退避ディレクトリは、conf.d（リポジトリの中）ではなく `mktemp -d` の一時ディレクトリに作る。異常終了してもリポジトリに余分なものを残さない。
 
 ### 変えないもの（Linux では使えないが、今のままでよい）
 - `credential.helper = osxkeychain`（Linux では GitHub 以外の HTTPS の認証で警告が出るだけ。GitHub は T005 の gh）。
@@ -60,7 +65,7 @@
 - A7（L4）: `SHELL` が fish のときも zsh のときも、`sh -l -c true`・`bash -l -c true` が `.profile` のエラーを出さない。macOS の zsh・fish のログインの PATH は変わらない。
 - A8（L5）: Linux の fish のログインで `which: no` が出ない。macOS の fish の動作は変わらない。
 - A9（L6）: Linux で `devbox global install` が成功する。macOS（MacBook）の `devbox global install` で `mas` が引き続き入る（Chief が確かめる）。
-- A10（L7・L8）: git が `~/.gitignore_global` を読む。`make test` が macOS と Linux で通る。
+- A10（L7・L8）: git が `~/.gitignore_global` を読む。`make test` が macOS と Linux（dev-server）で通る（L10）。
 - A11: dev-server で、空のホームに近い状態から bootstrap → `make init` 相当（deploy、fish、devbox global）→ 再実行が成功し、2 回目で変化がない（Chief が確かめる）。
 - A13（E5・E8）: `make vim` は端末がなくても（標準入力が端末でなくても）止まらずに終わり、`~/.vimrc` のリンクを変えない。dev-server の 1 回目の `make init` では、最後の `vim -c 'call dein#recache_runtimepath()' -c 'q'` が確認の表示で止まり、「Vim: Error reading input, exiting...」で失敗した。
 - A14（L9）: `SHELL` が fish でも `make claude-mcp`・`make agy-mcp` の shellenv が壊れない。
