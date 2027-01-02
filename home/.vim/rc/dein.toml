@@ -27,7 +27,9 @@ repo = 'tpope/vim-abolish'
 # yank ring
 repo = 'vim-scripts/YankRing.vim'
 hook_add = '''
-  let g:yankring_history_dir = '~/tmp'
+  if isdirectory(expand('~/tmp'))
+    let g:yankring_history_dir = '~/tmp'
+  endif
 '''
 
 [[plugins]]
@@ -100,7 +102,7 @@ repo = "airblade/vim-gitgutter"
 [[plugins]]
 # fzf
 repo = "junegunn/fzf"
-build = "./install --all"
+build = "./install --bin"
 
 [[plugins]]
 # fzf.vim

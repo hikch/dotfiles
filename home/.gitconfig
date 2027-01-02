@@ -1,7 +1,7 @@
 [core]
 	quotepath = false
 	precomposeunicode = true
-	excludesfile = /Users/hu/.gitignore_global
+	excludesfile = ~/.gitignore_global
 [user]
 	name = Heikichi Umehara
 	email = heikichi3@gmail.com

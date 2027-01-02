@@ -29,7 +29,7 @@ is_exists() {
 #
 
 is_install_unix_tooles() {
-    if [ `uname -s` = 'Darwin' ]; then
+    if [ "$(uname -s)" = 'Darwin' ]; then
         if [ "$(xcode-select -p)" = "" ]; then
             p_error "Not installed command line tools!"
             p_info "Run 'xcode-select --install' to install Command Line Tools."
@@ -42,68 +42,66 @@ is_install_unix_tooles() {
     fi
 }
 
-download_dotfiles() {
-    if [ -d "$DOTFILES_DIR" ]; then
-        p_error "$DOTFILES_DIR: already exists"
+download_archive() (
+    if ! archive=$(mktemp); then
+        p_error "Could not create a temporary file for the dotfiles archive."
         exit 1
     fi
-    
+    trap 'rm -f "$archive"' 0
+
+    if is_exists "curl"; then
+        curl -fL "$DOTFILES_GITHUB_ARCH" > "$archive"
+    else
+        wget -O - "$DOTFILES_GITHUB_ARCH" > "$archive"
+    fi || {
+        p_error "Could not download the dotfiles archive."
+        exit 1
+    }
+
+    if ! tar -xvzf - < "$archive" || [ ! -d "$DOTFILES_GITHUB_DIR" ]; then
+        p_error "Could not extract the dotfiles archive."
+        exit 1
+    fi
+)
+
+download_dotfiles() {
     p_header "Downloading dotfiles..."
 
     if is_exists "git"; then
         # --recursive equals to ...
         # git submodule init
         # git submodule update
-        git clone --recursive "$DOTFILES_GITHUB" "$DOTFILES_DIR"
+        if ! git clone --recursive "$DOTFILES_GITHUB" "$DOTFILES_DIR"; then
+            p_error "Could not clone dotfiles into $DOTFILES_DIR."
+            return 1
+        fi
 
     elif is_exists "curl" || is_exists "wget"; then
-        # curl or wget
-        tarball=$DOTFILES_GITHUB_ARCH
-        if is_exists "curl"; then
-            curl -L "$tarball"
-
-        elif is_exists "wget"; then
-            wget -O - "$tarball"
-
-        fi | tar xvz
-        if [ ! -d $DOTFILES_GITHUB_DIR ]; then
-            p_error "$DOTFILES_GITHUB_DIR: not found"
-            exit 1
+        download_archive || return 1
+        if ! mv -f "$DOTFILES_GITHUB_DIR" "$DOTFILES_DIR"; then
+            p_error "Could not move the extracted dotfiles to $DOTFILES_DIR."
+            return 1
         fi
-        command mv -f $DOTFILES_GITHUB_DIR "$DOTFILES_DIR"
 
     else
         p_error "curl or wget required"
-        exit 1
+        return 1
     fi
 
-    case $? in
-        0 )
-            p_done "Downloaded dotfiles."
-            ;;
-        * )
-            p_error "Could not doenload dotfile."
-            ;;
-    esac
+    p_done "Downloaded dotfiles."
 }
 
 
 deploy_dotfiles() {
     p_header "Deploying dotfiles to $DOTFILES_DIR..."
 
-    mkdir -vp $DOTFILES_DIR &&
-        cd $DOTFILES_DIR &&
-        make deploy
+    if ! (cd "$DOTFILES_DIR" && make deploy); then
+        p_error "Could not deploy dotfiles from $DOTFILES_DIR."
+        return 1
+    fi
 
-    case $? in
-        0 )
-            p_info 'Run `make init` if you need to initialize the software for setup.'
-            p_done 'Deployed dotfiles'
-            ;;
-        * )
-            p_error "Could not create directory $DOTFILES_DIR."
-            ;;
-    esac
+    p_info 'Run `make init` if you need to initialize the software for setup.'
+    p_done 'Deployed dotfiles'
 }
 
 #
@@ -118,6 +116,12 @@ DOTFILES_GITHUB_DIR=dotfiles-main
 # Set DOTFILES_DIR as default variable
 if [ -z "${DOTFILES_DIR:-}" ]; then
     DOTFILES_DIR=~/dotfiles; export DOTFILES_DIR
+fi
+
+if [ -e "$DOTFILES_DIR" ] || [ -L "$DOTFILES_DIR" ]; then
+    p_error "$DOTFILES_DIR: already exists"
+    p_info "To deploy an existing checkout, run: cd \"$DOTFILES_DIR\" && make deploy"
+    exit 1
 fi
 
 is_install_unix_tooles &&
