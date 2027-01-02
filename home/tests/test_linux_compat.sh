@@ -104,7 +104,7 @@ section "A1 bootstrap: exit status, failed stage, existing checkout"
 BASE="$WORK/base"
 mkdir "$BASE"
 for _c in sh dash bash mkdir mv rm cat tar gzip gunzip uname ls pwd env dirname \
-    basename sed grep tr head tail cp chmod ln readlink id expr sleep touch find; do
+    basename sed grep tr head tail cp chmod ln readlink id expr sleep touch find mktemp; do
     _p=$(PATH=$SYS_PATH command -v "$_c" 2>/dev/null || true)
     case "$_p" in /*) ln -s "$_p" "$BASE/$_c" ;; esac
 done
