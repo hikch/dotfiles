@@ -95,7 +95,7 @@ BEGIN {
     if(!bad && active) {event="回復"; color=3066993}
     print streak,active,last > (dir "/alert")
     if(event!="") {
-        desc="速度: curl " (ok?mbps " Mbps":"測定失敗") "; Wi-Fi RX 合計: " (wifi_rx_mbps!="null"?wifi_rx_mbps " Mbps":"取得不可") "; " iface " RX: " wifi_rx_bytes " B; lo0 RX: " delta(a[3],b[3]) " B; 上位プロセス: " top "; Transmit Rate: " fields["Transmit Rate"] "; MCS: " fields["MCS Index"] "; 再発時の手順: docs/runbooks/imac-wifi-slow.md"
+        desc="速度: curl " (ok?mbps " Mbps":"測定失敗") "; Wi-Fi RX 合計: " (wifi_rx_mbps!="null"?wifi_rx_mbps " Mbps":"取得不可") "; " iface " RX: " wifi_rx_bytes " B; lo0 RX: " delta(a[3],b[3]) " B; 上位プロセス: " top "; Transmit Rate: " fields["Transmit Rate"] "; MCS: " fields["MCS Index"] "; 再発時の手順: runbooks/imac-wifi-slow.md"
         print "{\"embeds\":[{\"title\":" quote("Wi-Fi " event) ",\"description\":" quote(desc) ",\"color\":" color ",\"timestamp\":" quote(embed_stamp) ",\"footer\":{\"text\":\"iMac-2020\"}}]}" > (dir "/payload")
         print streak,(bad?1:0),now > (dir "/sent")
     }

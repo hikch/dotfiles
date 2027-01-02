@@ -1,7 +1,7 @@
 #!/bin/sh
 # Linux compatibility / existing-bug tests (T010).
 #
-# Spec: docs/SPEC-dotfiles-linux.md (acceptance A1-A8, A10, A13, A14)
+# Spec: specs/dotfiles-linux.md (acceptance A1-A8, A10, A13, A14)
 #
 # Everything runs in a mktemp sandbox: HOME, DOTFILES_DIR and the working
 # directory are replaced, and git / make / curl / wget / devbox / which / grep

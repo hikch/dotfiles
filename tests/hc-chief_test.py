@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for home/bin/hc-chief (SPEC: docs/specs/hc-chief-resume.md).
+"""Tests for home/bin/hc-chief (SPEC: specs/hc-chief-resume.md).
 
 Run: python3 tests/hc-chief_test.py
 Target script: $HC_CHIEF_BIN (default: <repo>/home/bin/hc-chief).

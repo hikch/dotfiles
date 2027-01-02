@@ -1,7 +1,7 @@
 #!/bin/sh
 # Host overlay tests for home/Makefile deploy.
 #
-# Spec: docs/specs/devbox-intel-host-lock.md
+# Spec: specs/devbox-intel-host-lock.md
 #   - Interface: `HOME=$SANDBOX make -C home deploy HOST=<host> [HOSTS_DIR=<dir>]`
 #     host overlay lives at $(HOSTS_DIR)/$(HOST)/CANDIDATES_HOST
 #   - Acceptance 2: HOST=iMac-2020 -> devbox global link points to hosts/iMac-2020/...,

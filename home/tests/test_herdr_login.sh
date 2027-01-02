@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tests for home/bin/herdr-login.
 #
-# Spec: docs/SPEC-imac-herdr-login.md ("home/bin/herdr-login のふるまい", A3, A5)
+# Spec: specs/imac-herdr-login.md ("home/bin/herdr-login のふるまい", A3, A5)
 #   1. HERDR_LOGIN_HC (default $HOME/.local/bin/hc) and HERDR_LOGIN_SSH_ADD
 #      (default /usr/bin/ssh-add) replace the commands.
 #   2. One log line at a time on stdout, each starting with

@@ -28,11 +28,11 @@ iMac（iMac-2020）の Wi-Fi で、受信が約 3.6 Mbps に落ちて Wi-Fi の�
    - 記録の JSON の `speed` に、この合計の速度を `wifi_rx_mbps` として加える（取れなければ null）。
    - 低い状態、または測定の失敗が **2 回続いたら** 「低下」を通知する。続いている間は 6 時間に 1 回まで。
    - 低下の通知のあと、しきい値以上に戻ったら「回復」を通知する。
-   - 通知の本文: 速度（curl と Wi-Fi の受信の合計の両方）、Wi-Fi のインターフェースと lo0 の受信量、受信の多いプロセスの上位 3 つ、Transmit Rate、MCS、そして「再発時の手順: docs/runbooks/imac-wifi-slow.md」。
+   - 通知の本文: 速度（curl と Wi-Fi の受信の合計の両方）、Wi-Fi のインターフェースと lo0 の受信量、受信の多いプロセスの上位 3 つ、Transmit Rate、MCS、そして「再発時の手順: runbooks/imac-wifi-slow.md」。
    - webhook.env がない、または未設定のときは、記録だけ行い、通知を飛ばす（エラー終了しない）。
 4. `hosts/iMac-2020/Library/LaunchAgents/local.wifi-monitor.plist`（新規）: `local.tailscale-monitor.plist` と同じ形式で、`StartInterval` 900、`RunAtLoad` true、出力は `~/.local/state/wifi-monitor/{stdout,stderr}.log`、`ProcessType` Background、`Nice` 1。`ProgramArguments` は `home/bin/wifi-monitor` が deploy される実際のパス（既存の tailscale-monitor の plist の書き方に合わせる。合わせられない理由があれば報告する）。
 5. `hosts/iMac-2020/CANDIDATES_HOST` に `Library/LaunchAgents/local.wifi-monitor.plist` を追加する。
-6. `docs/runbooks/imac-wifi-slow.md`（新規）: 再発したときの手順。下の「再発時の手順」をそのまま、コマンド付きで書く。
+6. `runbooks/imac-wifi-slow.md`（新規）: 再発したときの手順。下の「再発時の手順」をそのまま、コマンド付きで書く。
 7. 既存の `hosts/iMac-2020/Library/LaunchAgents/local.tailscale-monitor.plist` の `ProgramArguments` が `/Users/hu/dotfiles/bin/tailscale-healthcheck`（存在しないパス）になっていて、2026-03-11 から終了コード 78 で動いていない。新しい plist と同じく、deploy 先の `/Users/hu/bin/tailscale-healthcheck` に直す。他の行は変えない。
 8. sudo は使わない。外部への送信は Cloudflare の速度測定と Discord の Webhook だけ。
 

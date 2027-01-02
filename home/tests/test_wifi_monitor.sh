@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tests for home/bin/wifi-monitor.
 #
-# Spec: docs/specs/imac-wifi-monitor.md
+# Spec: specs/imac-wifi-monitor.md
 #   - Interface: wifi-monitor calls curl, netstat, nettop, networksetup,
 #     system_profiler, sysctl, pgrep, ifconfig and date from PATH.
 #     Env: WIFI_MONITOR_STATE_DIR, WIFI_MONITOR_WEBHOOK_ENV, WIFI_MONITOR_MIN_MBPS.
@@ -769,7 +769,7 @@ check "d: notification has MCS (9)" eval 'payload_has MCS && payload_has 9'
 check "d: notification has top-3 processes" \
     eval 'payload_has BigSyncer && payload_has Transmission && payload_has "Chrome Helper"'
 check "d: notification has only top 3 (no 4th: tailscaled)" payload_lacks tailscaled
-check "d: notification has runbook path" payload_has docs/runbooks/imac-wifi-slow.md
+check "d: notification has runbook path" payload_has runbooks/imac-wifi-slow.md
 for S in "$SSID" "$BSSID" "$WIFI_MAC" "$WIFI_IP"; do
     check "d: no '$S' in the notification" payload_lacks "$S"
 done
