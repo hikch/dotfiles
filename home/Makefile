@@ -529,6 +529,7 @@ test:  ## Run deployment tests in sandbox
 	@if [ -f ./tests/test_host_overlay.sh ]; then sh ./tests/test_host_overlay.sh; fi
 	@if [ -f ./tests/test_wifi_monitor.sh ]; then sh ./tests/test_wifi_monitor.sh; fi
 	@if [ -f ./tests/test_herdr_login.sh ]; then sh ./tests/test_herdr_login.sh; fi
+	@if [ -f ./tests/test_linux_compat.sh ]; then sh ./tests/test_linux_compat.sh; fi
 
 .PHONY: test/quick
 test/quick:  ## Quick sanity check
