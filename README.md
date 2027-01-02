@@ -34,6 +34,13 @@ make init
 
 This will install Devbox, configure global packages, install Homebrew applications, setup Fish shell, and apply macOS defaults.
 
+### What is unavailable on Linux
+
+- The Homebrew setup, the Devbox package `mas`, and the `mac-defaults` and `pmset-settings` targets are for macOS.
+- Git's `osxkeychain` credential helper can produce a warning for non-GitHub HTTPS remotes. GitHub authentication uses `gh`.
+- The MacVim links in `home/bin` are skipped during PATH lookup. The MacVim alias in `.shellrc` prevents `vim` from working in interactive Bash and Zsh.
+- macOS-specific `/Users/hu/...` PATH entries point to absent directories. The `/bin/zsh` path in `herdr-core/config.toml` is unavailable on the NixOS dev-server.
+
 ## Usage
 
 ### Core Commands

@@ -33,6 +33,13 @@ make init
 
 これにより、Devbox、グローバルパッケージ設定、Homebrewアプリケーション、Fishシェルのセットアップ、macOSデフォルト設定が適用されます。
 
+### Linux で使えないもの
+
+- Homebrew によるセットアップ、Devbox の `mas`、`mac-defaults` と `pmset-settings` は macOS 向けです。
+- Git の認証ヘルパー `osxkeychain` は、GitHub 以外の HTTPS リモートで警告が出ることがあります。GitHub の認証には `gh` を使います。
+- `home/bin` の MacVim へのリンクは PATH の検索で飛ばされます。`.shellrc` の MacVim エイリアスにより、Bash と Zsh の対話シェルでは `vim` が使えません。
+- PATH に追加される macOS 用の `/Users/hu/...` は存在しません。NixOS の dev-server では `herdr-core/config.toml` の `/bin/zsh` も使えません。
+
 ## 使用方法
 
 ### コアコマンド

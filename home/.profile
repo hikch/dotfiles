@@ -25,7 +25,8 @@ fi
 
 # Devbox global shellenv (if installed)
 if command -v devbox >/dev/null 2>&1; then
-  eval "$(devbox global shellenv -q)"
+  # This profile needs POSIX shell syntax even when the login shell is fish.
+  eval "$(SHELL=/bin/sh devbox global shellenv -q)"
 fi
 
 # Intel Macs (Homebrew in /usr/local): Nixpkgs dropped x86_64-darwin, so devbox

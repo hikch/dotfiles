@@ -19,12 +19,15 @@ help:
 # EXCLUSIONS:     Blacklist of files/patterns to exclude
 # PARTIAL_LINKS:  Nested paths to symlink individually (parent dirs are auto-excluded)
 
+# Pass a literal hash to grep on both older and newer versions of GNU Make.
+HASH := \#
+
 # Load whitelist patterns and blacklist
-EXCLUSIONS_FROM_FILE := $(shell grep -v '^\#' EXCLUSIONS | grep -v '^$$' | tr '\n' ' ')
-CANDIDATES_PATTERNS := $(shell grep -v '^\#' CANDIDATES | grep -v '^$$' | tr '\n' ' ')
+EXCLUSIONS_FROM_FILE := $(shell grep -v '^$(HASH)' EXCLUSIONS | grep -v '^$$' | tr '\n' ' ')
+CANDIDATES_PATTERNS := $(shell grep -v '^$(HASH)' CANDIDATES | grep -v '^$$' | tr '\n' ' ')
 
 # Load partial link paths (nested paths to symlink individually)
-PARTIAL_LINKS := $(shell grep -v '^\#' PARTIAL_LINKS | grep -v '^$$' | tr '\n' ' ')
+PARTIAL_LINKS := $(shell grep -v '^$(HASH)' PARTIAL_LINKS | grep -v '^$$' | tr '\n' ' ')
 
 # Auto-exclude top-level directories of partial links
 # Example: .local/share/devbox/global/default -> .local
@@ -44,7 +47,7 @@ OSNAME     := $(shell uname -s)
 HOST       ?= $(shell hostname -s)
 HOSTS_DIR  ?= $(ROOT)/hosts
 HOST_DIR   := $(HOSTS_DIR)/$(HOST)
-HOST_CANDIDATES := $(shell if [ -f "$(HOST_DIR)/CANDIDATES_HOST" ]; then grep -v '^\#' "$(HOST_DIR)/CANDIDATES_HOST" | grep -v '^$$'; fi)
+HOST_CANDIDATES := $(shell if [ -f "$(HOST_DIR)/CANDIDATES_HOST" ]; then grep -v '^$(HASH)' "$(HOST_DIR)/CANDIDATES_HOST" | grep -v '^$$'; fi)
 # Host-managed paths must not be overwritten by shared partial links.
 SHARED_PARTIAL_LINKS := $(filter-out $(HOST_CANDIDATES),$(PARTIAL_LINKS))
 
@@ -346,16 +349,32 @@ validate-partial-links:  ## Validate PARTIAL_LINKS configuration before deploy
 .PHONY: deploy
 deploy: validate-partial-links deploy-host-overlay  ## Deploy dotfiles
 	@$(foreach val, $(DOTFILES), ln -sfnv $(abspath $(val)) $(HOME)/$(val);)
-	@$(foreach path,$(SHARED_PARTIAL_LINKS), \
-		mkdir -p $(HOME)/$(dir $(path)); \
-		if [ -L $(HOME)/$(path) ] || [ ! -e $(HOME)/$(path) ]; then \
-			rm -f $(HOME)/$(path); \
-			ln -sfnv $(DOTPATH)/$(path) $(HOME)/$(path); \
-		elif [ -e $(HOME)/$(path) ]; then \
-			echo "ERROR: $(HOME)/$(path) exists as real file/dir"; \
-			echo "  Run: make migrate-add-partial-link path=$(path)"; \
+	@for path in $(SHARED_PARTIAL_LINKS); do \
+		dest="$(HOME)/$$path"; \
+		if [ ! -L "$$dest" ]; then \
+			case "$$path" in \
+				.config/fish/config.fish) \
+					if [ -f "$$dest" ] && \
+						printf '%s\n' 'if status is-interactive' \
+							'    # Commands to run in interactive sessions can go here' 'end' | cmp -s "$$dest" -; then \
+						backup_dir=$$(mktemp -d "$(HOME)/.config/fish/.dotfiles-backup.XXXXXX") || exit 1; \
+						mv "$$dest" "$$backup_dir/config.fish" || exit 1; \
+						echo "Backed up the default fish config to $$backup_dir/config.fish"; \
+					fi ;; \
+				.config/fish/conf.d) \
+					if [ -d "$$dest" ]; then rmdir "$$dest" 2>/dev/null || :; fi ;; \
+			esac; \
+		fi; \
+		mkdir -p "$${dest%/*}" || exit 1; \
+		if [ -L "$$dest" ] || [ ! -e "$$dest" ]; then \
+			rm -f "$$dest" || exit 1; \
+			ln -sfnv "$(DOTPATH)/$$path" "$$dest" || exit 1; \
+		else \
+			echo "ERROR: $$dest exists as real file/dir"; \
+			echo "  Run: make migrate-add-partial-link path=$$path"; \
 			exit 1; \
-		fi;)
+		fi; \
+	done
 	@if [ -d ~/.ssh ]; then \
 		chown $$(id -un):$$(id -gn) ~/.ssh; \
 		chmod 0700 ~/.ssh; \
@@ -470,34 +489,52 @@ doctor/symlinks:  ## Check symlink integrity
 
 .PHONY: vim
 vim: ## Install vim plug-ins
-	@which vim || exit 0; \
-	rm -rf ~/.cache/dein/repos/github.com/Shougo/dein.vim; \
-	curl -fsSL https://raw.githubusercontent.com/Shougo/dein-installer.vim/master/installer.sh > installer.sh && sh ./installer.sh ~/.cache/dein && rm installer.sh
-	which vim && vim -c 'call dein#recache_runtimepath()' -c 'q'
+	@command -v vim >/dev/null 2>&1 || exit 0; \
+	dein_dir="$$HOME/.cache/dein/repos/github.com/Shougo/dein.vim"; \
+	if [ ! -f "$$dein_dir/autoload/dein.vim" ]; then \
+		GIT_TERMINAL_PROMPT=0 git clone https://github.com/Shougo/dein.vim.git "$$dein_dir" || exit 1; \
+	fi; \
+	set --; \
+	if [ ! -t 0 ] || [ ! -t 1 ]; then \
+		set -- -es -u "$$HOME/.vimrc"; \
+		exec </dev/null; \
+	fi; \
+	vim "$$@" -c 'call dein#recache_runtimepath()' -c 'q'
 
 
 .PHONY: fish
 fish: ## Install fish plug-ins & Add direnv hook
 	@FISH=$$(which fish) || exit 0; \
-	if $$FISH -c "type -q fisher" 2>/dev/null; then \
-		$$FISH -c "fisher update"; \
-	else \
-		$$FISH -c "curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher"; \
+	confdir="$$HOME/.config/fish/conf.d"; \
+	protected="z.fish fzf.fish"; \
+	if [ -d "$$confdir" ]; then \
+		backup_dir=$$(mktemp -d "$$confdir/.dotfiles-fisher.XXXXXX") || exit 1; \
+		trap 'rc=$$?; \
+			for name in $$protected; do \
+				saved="$$backup_dir/$$name"; \
+				if [ -e "$$saved" ] || [ -L "$$saved" ]; then \
+					rm -f "$$confdir/$$name" && mv "$$saved" "$$confdir/$$name" || rc=1; \
+				fi; \
+			done; \
+			if ! rmdir "$$backup_dir"; then \
+				printf "Fish configuration backup retained at %s\n" "$$backup_dir" >&2; \
+				rc=1; \
+			fi; \
+			exit "$$rc"' 0; \
+		trap 'exit 1' HUP INT TERM; \
+		for name in $$protected; do \
+			path="$$confdir/$$name"; \
+			if [ -e "$$path" ] || [ -L "$$path" ]; then \
+				mv "$$path" "$$backup_dir/$$name" || exit 1; \
+			fi; \
+		done; \
 	fi; \
-	confdir=$(HOME)/.config/fish/conf.d; \
-	backed=""; \
-	for f in $$confdir/z.fish $$confdir/fzf.fish; do \
-		if [ -e "$$f" ]; then \
-			mv "$$f" "$$f.bak"; \
-			backed="$$backed $$f"; \
-		fi; \
-	done; \
-	$$FISH -c "fisher install jethrokuan/z jethrokuan/fzf"; \
-	rc=$$?; \
-	for f in $$backed; do \
-		mv "$$f.bak" "$$f"; \
-	done; \
-	exit $$rc
+	if "$$FISH" -c "type -q fisher" 2>/dev/null; then \
+		"$$FISH" -c "fisher update" || exit $$?; \
+	else \
+		"$$FISH" -c "curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher" || exit $$?; \
+	fi; \
+	"$$FISH" -c "fisher install jethrokuan/z jethrokuan/fzf"
 
 
 # ========================================

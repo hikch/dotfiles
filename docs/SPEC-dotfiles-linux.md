@@ -22,6 +22,8 @@
 - E6 `home/.vim/rc/dein.toml` の `junegunn/fzf` の `build = "./install --all"`: dein が初めてこのプラグインを入れるとき、fzf のインストーラーが `~/.bashrc` に `[ -f ~/.fzf.bash ] && source ~/.fzf.bash` を足し（リンクを通してリポジトリの `home/.bashrc` が変わる）、`~/.config/fish/functions/fish_user_key_bindings.fish` のリンクを実体のファイルに置き換えて `fzf --fish | source` を足す。そのあとの deploy が「exists as real file/dir」で止まる（dev-server の `make init` で発生。新しいマシンや dein のキャッシュを消した後は macOS でも同じ）。fzf のインストーラーの標準のオプションで、シェルの設定ファイルを変えないようにする（fzf の本体は devbox にもある）。
 - E7 `home/Makefile` の `fish`: fisher がすでにあると最初に `fisher update` を実行し、dotfiles が管理する `conf.d/z.fish`・`conf.d/fzf.fish`（リンクの先はリポジトリ）を上流の版で上書きする。後ろの退避と復元は上書きの後の版をしまうので戻らない。2 回目以降の `make fish` で、リポジトリの版（Universal Variables を使わない設定）が上流の版に変わる（dev-server で発生。macOS でも同じ）。fisher の操作の全体で、管理しているファイルを守る。
 
+- E8 `home/.vim/rc/dein.toml` の YankRing の `let g:yankring_history_dir = '~/tmp'`: `~/tmp` がない新しいマシンでは「E482: Can't create file ~/tmp/yankring_history_v2.txt」になり、vim が確認の表示で止まる（dev-server の 2 回目の `make init` で発生）。`~/tmp` があるときだけ使う（macOS の動作は変えない。ディレクトリは作らない）。
+
 ### L: Linux 対応
 - L1 ルートの `Makefile` の `SHELL := /bin/bash`: NixOS には `/bin/bash` がなく、bootstrap と `make deploy` が止まる（`make: /bin/bash: No such file or directory`）。bash を PATH から探す。macOS では今と同じ bash を使う。
 - L2 ログインシェルが fish だと、deploy の前に fish が `~/.config/fish/config.fish`（下の雛形）と空のディレクトリ（`conf.d`・`functions`・`completions`）を作り、deploy が「exists as real file/dir」で止まる。
@@ -40,6 +42,11 @@
 - L7 `home/.gitconfig` の `excludesfile = /Users/hu/.gitignore_global`: Linux では存在しないパス。`~/.gitignore_global` にする（git は `~` を展開する）。
 - L8 `home/tests/test_deploy.sh` の `#!/bin/bash`: NixOS では実行できない。`#!/usr/bin/env bash` にするなど、macOS と Linux の両方で `make test` が動くようにする。
 - L9 ルートの `Makefile` の `claude-mcp`・`agy-mcp`: レシピの bash で `eval "$(devbox global shellenv 2>/dev/null)"` を実行する。環境の `SHELL` が fish だと fish の書き方が出て壊れる（L4 と同じ）。POSIX の書き方で出させる。
+- L10 テストの Linux 対応: NixOS の `/usr/bin` と `/bin` には `env` と `sh` しかない。`home/tests/test_linux_compat.sh` は道具を `/usr/bin:/bin:/usr/sbin:/sbin` の固定の PATH で探さず、テストを始めたときの PATH から探す（偽物の道具を入れた一時ディレクトリを先に置く作りは変えない）。`shasum` のような macOS にしかない道具に頼らない。`home/tests/test_wifi_monitor.sh` は macOS 専用の `home/bin/wifi-monitor`（`networksetup` を使う）のテストなので、macOS 以外の `make test` では理由を表示して飛ばす。
+
+### R: レビューの指摘（macOS の既存の動作を保つ）
+- R1 ルートの `Makefile` の `homebrew` ターゲットは、これまでどおり実行するコマンドを表示する（先頭の `@` を付けない）。`home/Makefile` の `make fish` は、これまでどおり `fisher update` が失敗しても続けて `fisher install jethrokuan/z jethrokuan/fzf` に進む（conf.d の復元は必ず行う）。
+- R2 `make fish` の conf.d の退避ディレクトリは、conf.d（リポジトリの中）ではなく `mktemp -d` の一時ディレクトリに作る。異常終了してもリポジトリに余分なものを残さない。
 
 ### 変えないもの（Linux では使えないが、今のままでよい）
 - `credential.helper = osxkeychain`（Linux では GitHub 以外の HTTPS の認証で警告が出るだけ。GitHub は T005 の gh）。
@@ -58,9 +65,9 @@
 - A7（L4）: `SHELL` が fish のときも zsh のときも、`sh -l -c true`・`bash -l -c true` が `.profile` のエラーを出さない。macOS の zsh・fish のログインの PATH は変わらない。
 - A8（L5）: Linux の fish のログインで `which: no` が出ない。macOS の fish の動作は変わらない。
 - A9（L6）: Linux で `devbox global install` が成功する。macOS（MacBook）の `devbox global install` で `mas` が引き続き入る（Chief が確かめる）。
-- A10（L7・L8）: git が `~/.gitignore_global` を読む。`make test` が macOS と Linux で通る。
+- A10（L7・L8）: git が `~/.gitignore_global` を読む。`make test` が macOS と Linux（dev-server）で通る（L10）。
 - A11: dev-server で、空のホームに近い状態から bootstrap → `make init` 相当（deploy、fish、devbox global）→ 再実行が成功し、2 回目で変化がない（Chief が確かめる）。
-- A13（E5）: `make vim` は端末がなくても動き、`~/.vimrc` のリンクを変えない。
+- A13（E5・E8）: `make vim` は端末がなくても（標準入力が端末でなくても）止まらずに終わり、`~/.vimrc` のリンクを変えない。dev-server の 1 回目の `make init` では、最後の `vim -c 'call dein#recache_runtimepath()' -c 'q'` が確認の表示で止まり、「Vim: Error reading input, exiting...」で失敗した。
 - A14（L9）: `SHELL` が fish でも `make claude-mcp`・`make agy-mcp` の shellenv が壊れない。
 - A15（E6・E7）: dev-server で `make init` と `make fish` を 2 回ずつ実行しても、リポジトリの追跡ファイルが変わらず（`git status` が空）、次の `make deploy` が成功する（Chief が確かめる）。
 - A12: 既存の macOS の deploy の結果（リンクの一覧）が変わらない（`make deploy/dry-run` の比較、Chief が確かめる）。

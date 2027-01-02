@@ -13,10 +13,10 @@ set -gx EDITOR vi
 set -gx PAGER less
 
 # setup direnv
-which direnv > /dev/null; and direnv hook fish | source
+command -q direnv; and direnv hook fish | source
 
 # setup pyenv
-if which pyenv > /dev/null
+if command -q pyenv
     status is-interactive; and pyenv init --path | source
     pyenv init - | source
 end
@@ -28,10 +28,10 @@ if test -e "/opt/homebrew/Caskroom/google-cloud-sdk/latest/google-cloud-sdk/path
 end
 
 # setup poetry
-which poetry > /dev/null; and set -gx PATH ~/.poetry/bin $PATH
+command -q poetry; and set -gx PATH ~/.poetry/bin $PATH
 
 # pip cache
-which pip > /dev/null; and set -gx PIP_DOWNLOAD_CACHE ~/.cache/pip
+command -q pip; and set -gx PIP_DOWNLOAD_CACHE ~/.cache/pip
 
 # iTerm
 test -e /Users/hu/.iterm2_shell_integration.fish ; and source /Users/hu/.iterm2_shell_integration.fish ; or true
@@ -55,7 +55,7 @@ else if test -x /usr/local/bin/brew
     eval (/usr/local/bin/brew shellenv)
 end
 
-if which brew > /dev/null 2>&1
+if command -q brew
     if test -d (brew --prefix)"/share/fish/completions"
         set -p fish_complete_path (brew --prefix)/share/fish/completions
     end
