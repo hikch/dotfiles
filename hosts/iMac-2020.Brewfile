@@ -1,5 +1,6 @@
 # iMac-2020 only
 # cask "anydesk"
+cask "utm"
 
 # Server tools for iMac
 brew "syncthing"
