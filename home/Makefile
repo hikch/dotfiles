@@ -500,25 +500,36 @@ vim: ## Install vim plug-ins
 .PHONY: fish
 fish: ## Install fish plug-ins & Add direnv hook
 	@FISH=$$(which fish) || exit 0; \
-	if $$FISH -c "type -q fisher" 2>/dev/null; then \
-		$$FISH -c "fisher update"; \
-	else \
-		$$FISH -c "curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher"; \
+	confdir="$$HOME/.config/fish/conf.d"; \
+	protected="z.fish fzf.fish"; \
+	if [ -d "$$confdir" ]; then \
+		backup_dir=$$(mktemp -d "$$confdir/.dotfiles-fisher.XXXXXX") || exit 1; \
+		trap 'rc=$$?; \
+			for name in $$protected; do \
+				saved="$$backup_dir/$$name"; \
+				if [ -e "$$saved" ] || [ -L "$$saved" ]; then \
+					rm -f "$$confdir/$$name" && mv "$$saved" "$$confdir/$$name" || rc=1; \
+				fi; \
+			done; \
+			if ! rmdir "$$backup_dir"; then \
+				printf "Fish configuration backup retained at %s\n" "$$backup_dir" >&2; \
+				rc=1; \
+			fi; \
+			exit "$$rc"' 0; \
+		trap 'exit 1' HUP INT TERM; \
+		for name in $$protected; do \
+			path="$$confdir/$$name"; \
+			if [ -e "$$path" ] || [ -L "$$path" ]; then \
+				mv "$$path" "$$backup_dir/$$name" || exit 1; \
+			fi; \
+		done; \
 	fi; \
-	confdir=$(HOME)/.config/fish/conf.d; \
-	backed=""; \
-	for f in $$confdir/z.fish $$confdir/fzf.fish; do \
-		if [ -e "$$f" ]; then \
-			mv "$$f" "$$f.bak"; \
-			backed="$$backed $$f"; \
-		fi; \
-	done; \
-	$$FISH -c "fisher install jethrokuan/z jethrokuan/fzf"; \
-	rc=$$?; \
-	for f in $$backed; do \
-		mv "$$f.bak" "$$f"; \
-	done; \
-	exit $$rc
+	if "$$FISH" -c "type -q fisher" 2>/dev/null; then \
+		"$$FISH" -c "fisher update" || exit $$?; \
+	else \
+		"$$FISH" -c "curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher" || exit $$?; \
+	fi; \
+	"$$FISH" -c "fisher install jethrokuan/z jethrokuan/fzf"
 
 
 # ========================================
