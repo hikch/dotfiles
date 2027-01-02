@@ -100,7 +100,7 @@ repo = "airblade/vim-gitgutter"
 [[plugins]]
 # fzf
 repo = "junegunn/fzf"
-build = "./install --all"
+build = "./install --bin"
 
 [[plugins]]
 # fzf.vim
