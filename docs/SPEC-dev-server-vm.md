@@ -28,9 +28,9 @@ iMac のディスクの消去、macOS の変更、Jellyfin・Docker Desktop・�
 - `flake.nix`: 入力は `nixpkgs` の `nixos-26.11` だけ。出力は `nixosConfigurations.dev-server`（x86_64-linux）だけ。
 - `hardware-configuration.nix`: VM で生成したもの（`~/vm/generated/hardware-configuration.nix`）をそのまま使う。
 - `configuration.nix`（1 ファイル。モジュール分割しない）:
-  - systemd-boot と EFI。`boot.kernelParams` に `console=hvc0`（UTM の Apple Virtualization のシリアルコンソール）。
+  - systemd-boot と EFI。`console=hvc0` は付けない（UTM の ptty を誰も読まないとカーネルの出力が詰まり、起動が約 200 秒止まった。hvc0 のログイン画面は systemd が自動で出す）。
   - `networking.hostName = "dev-server"`。DHCP。NetworkManager は使わない。
-  - mDNS（avahi）で `dev-server.local` を公開し、iMac から名前で入れるようにする。
+  - mDNS（avahi）で `dev-server.local` を公開し、iMac から名前で入れるようにする。評価で廃止の警告が出ないオプションを使う。
   - `time.timeZone = "Asia/Tokyo"`。
   - ユーザー `hu`: 通常のユーザー、`wheel`、ログインシェルは fish（`programs.fish.enable`）。パスワードは設定しない。`openssh.authorizedKeys.keys` に iMac の VM 用の公開鍵（`~/.ssh/id_ed25519_dev-server.pub` の中身）。
   - sudo: `wheel` はパスワードなし（パスワードを持たないユーザーで `nixos-rebuild` を SSH から実行するため）。
