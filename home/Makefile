@@ -19,12 +19,15 @@ help:
 # EXCLUSIONS:     Blacklist of files/patterns to exclude
 # PARTIAL_LINKS:  Nested paths to symlink individually (parent dirs are auto-excluded)
 
+# Pass a literal hash to grep on both older and newer versions of GNU Make.
+HASH := \#
+
 # Load whitelist patterns and blacklist
-EXCLUSIONS_FROM_FILE := $(shell grep -v '^\#' EXCLUSIONS | grep -v '^$$' | tr '\n' ' ')
-CANDIDATES_PATTERNS := $(shell grep -v '^\#' CANDIDATES | grep -v '^$$' | tr '\n' ' ')
+EXCLUSIONS_FROM_FILE := $(shell grep -v '^$(HASH)' EXCLUSIONS | grep -v '^$$' | tr '\n' ' ')
+CANDIDATES_PATTERNS := $(shell grep -v '^$(HASH)' CANDIDATES | grep -v '^$$' | tr '\n' ' ')
 
 # Load partial link paths (nested paths to symlink individually)
-PARTIAL_LINKS := $(shell grep -v '^\#' PARTIAL_LINKS | grep -v '^$$' | tr '\n' ' ')
+PARTIAL_LINKS := $(shell grep -v '^$(HASH)' PARTIAL_LINKS | grep -v '^$$' | tr '\n' ' ')
 
 # Auto-exclude top-level directories of partial links
 # Example: .local/share/devbox/global/default -> .local
@@ -44,8 +47,6 @@ OSNAME     := $(shell uname -s)
 HOST       ?= $(shell hostname -s)
 HOSTS_DIR  ?= $(ROOT)/hosts
 HOST_DIR   := $(HOSTS_DIR)/$(HOST)
-# Pass a literal hash to grep on both older and newer versions of GNU Make.
-HASH := \#
 HOST_CANDIDATES := $(shell if [ -f "$(HOST_DIR)/CANDIDATES_HOST" ]; then grep -v '^$(HASH)' "$(HOST_DIR)/CANDIDATES_HOST" | grep -v '^$$'; fi)
 # Host-managed paths must not be overwritten by shared partial links.
 SHARED_PARTIAL_LINKS := $(filter-out $(HOST_CANDIDATES),$(PARTIAL_LINKS))
