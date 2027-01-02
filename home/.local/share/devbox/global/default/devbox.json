@@ -17,7 +17,10 @@
     "herdr":                           "latest",
     "jdk21":                           "latest",
     "jq":                              "latest",
-    "mas":                             "latest",
+    "mas": {
+      "version": "latest",
+      "platforms": ["aarch64-darwin", "x86_64-darwin"]
+    },
     "mercurial":                       "latest",
     "nix-direnv":                      "latest",
     "nodejs_22":                       "latest",

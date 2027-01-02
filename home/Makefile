@@ -348,16 +348,32 @@ validate-partial-links:  ## Validate PARTIAL_LINKS configuration before deploy
 .PHONY: deploy
 deploy: validate-partial-links deploy-host-overlay  ## Deploy dotfiles
 	@$(foreach val, $(DOTFILES), ln -sfnv $(abspath $(val)) $(HOME)/$(val);)
-	@$(foreach path,$(SHARED_PARTIAL_LINKS), \
-		mkdir -p $(HOME)/$(dir $(path)); \
-		if [ -L $(HOME)/$(path) ] || [ ! -e $(HOME)/$(path) ]; then \
-			rm -f $(HOME)/$(path); \
-			ln -sfnv $(DOTPATH)/$(path) $(HOME)/$(path); \
-		elif [ -e $(HOME)/$(path) ]; then \
-			echo "ERROR: $(HOME)/$(path) exists as real file/dir"; \
-			echo "  Run: make migrate-add-partial-link path=$(path)"; \
+	@for path in $(SHARED_PARTIAL_LINKS); do \
+		dest="$(HOME)/$$path"; \
+		if [ ! -L "$$dest" ]; then \
+			case "$$path" in \
+				.config/fish/config.fish) \
+					if [ -f "$$dest" ] && \
+						printf '%s\n' 'if status is-interactive' \
+							'    # Commands to run in interactive sessions can go here' 'end' | cmp -s "$$dest" -; then \
+						backup_dir=$$(mktemp -d "$(HOME)/.config/fish/.dotfiles-backup.XXXXXX") || exit 1; \
+						mv "$$dest" "$$backup_dir/config.fish" || exit 1; \
+						echo "Backed up the default fish config to $$backup_dir/config.fish"; \
+					fi ;; \
+				.config/fish/conf.d) \
+					if [ -d "$$dest" ]; then rmdir "$$dest" 2>/dev/null || :; fi ;; \
+			esac; \
+		fi; \
+		mkdir -p "$${dest%/*}" || exit 1; \
+		if [ -L "$$dest" ] || [ ! -e "$$dest" ]; then \
+			rm -f "$$dest" || exit 1; \
+			ln -sfnv "$(DOTPATH)/$$path" "$$dest" || exit 1; \
+		else \
+			echo "ERROR: $$dest exists as real file/dir"; \
+			echo "  Run: make migrate-add-partial-link path=$$path"; \
 			exit 1; \
-		fi;)
+		fi; \
+	done
 	@if [ -d ~/.ssh ]; then \
 		chown $$(id -un):$$(id -gn) ~/.ssh; \
 		chmod 0700 ~/.ssh; \

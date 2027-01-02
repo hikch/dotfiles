@@ -16,10 +16,14 @@ help:
 # ========================================
 # Common Variables
 # ========================================
+OSNAME := $(shell uname -s)
+ifeq ($(OSNAME),Darwin)
 SHELL := /bin/bash
+else
+SHELL := $(shell command -v bash)
+endif
 ROOT  := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 HOST  := $(shell hostname -s)
-OSNAME := $(shell uname -s)
 
 # Keep Devbox state aligned with the primary shell when fish is available.
 DEVBOX_SHELL = if fish_path=$$(command -v fish); then export SHELL="$$fish_path"; fi;
