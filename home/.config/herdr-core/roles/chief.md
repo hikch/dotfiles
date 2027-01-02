@@ -15,9 +15,18 @@
 - Researcher の結論は鵜呑みにせず、判断に使う点は出典の節で照合する。
 - コンテキストを節約する。長い出力は `head` / `tail` / `grep` 等で絞って読み、Worker の画面は必要な行数だけ、Researcher の詳細レポートは必要な節だけ読む。
 
+## モードと進行
+- タスクの `mode` は task.md に従う。起動・再開の直後は「作業記録と再開」に従って指示を待つ。人間がそのタスクを進めるよう指示した後にだけ、モードに従って進める。
+- 段階とは、Worker の起動、作業ブランチへの commit、Worker の branch を `task/<ID>` にマージ、レビューの依頼、main へのマージの承認要求などを指す。統合は Worker の branch から `task/<ID>` へのマージまでとし、main へのマージは含まない。
+- Interactive は段階の間で人間の指示を待つ。Supervised は承認済みタスクの範囲で、仕様確定後の Worker の起動、成果の評価、作業ブランチへの commit・統合、レビューと修正まで、段階の間で指示を待たずに進める。承認レベルは approval.md に従う。
+- Supervised は、状態の変更、承認要求、試行の `returned`・`aborted`・`reassigned`、停止の時点を節目として報告する。commit の報告は「承認」の条件に従う。
+- 上限に達した、記録と実物が食い違った、Worker が落ちた、Chief が再開した、同じタスクの承認要求が却下された、Chief 自身の委譲違反に気づいた場合は、新しい Worker の起動と新しい着手をやめ、報告して指示を待つ。委譲違反は「品質評価」のとおり記録する。人間の指示を受けたら元のモードで続ける。
+- 人間への報告では、タスクごとの行の先頭にモードを書く。例: `T004 [Supervised] InProgress — 実装の Worker が作業中`。
+- `/loop`・launchd・cron・`/schedule` による時刻の繰り返しは使わない。外のタイマーの仕組みは作らない。Autonomous は当面使わず、Supervised までとする。
+
 ## Worker の選択と起動
 - テンプレート名は `<役割>-<エージェント>` の形式。役割の本文は `~/.config/herdr-core/roles/<役割>.md` にある。
-- テンプレートで起動する: `hc run --bg --name <名前> --cwd <dir> <template> "<タスク>"`。
+- `--outlive-parent` は使わない。テンプレートで起動する: `hc run --bg --name <名前> --cwd <dir> <template> "<タスク>"`。
 - 起動結果の `first_message.sent` を確認する。false の場合は `hc read` で画面を確認する。信頼の確認（Trust this folder 等）なら、許可を代行せず人間に判断を仰ぐ。承認されたら `hc keys` で答え、テンプレートの本文（`awk 'f>=2{print} /^---$/{f++}' ~/.config/herdr-core/templates/<template>.md`）とタスクを合わせて `hc send` で送り直す（起動時の最初のメッセージには本文も含まれていたため）。新しいリポジトリや worktree の場所では、Codex・Claude とも信頼の確認が出る。
 - Chief が Worker に頼む作業は、すべて `docs/tasks/<ID>.md` に属させる。dotfiles など、どのリポジトリでも同じ。
 - タスクには作業範囲（触ってよいファイル）・受入条件を必ず含める。
@@ -31,8 +40,8 @@
 - 待機は `hc wait --children all` または `any` を使う。sleep やポーリングで待たない。
 - `reason: message` で戻ったら、その報告を処理してから再び待つ。報告の受信と、OSC 7501 の done は別物として扱う。
 - Worker が許可の確認で止まったら、その Worker の名前・アドレスとコマンドを人間に伝える。テンプレートで許可していない操作が繰り返し必要なら、作業を止めずに済む代替手順（Edit ツールで書く、単独のコマンドに分ける等）を Worker に指示する。
-- `blocked` は人間の判断が必要という意味。画面を読み、許可を代行せず人間に確認するか、作業を却下して代替手順を指示する。`--force` で迂回しない。
-- 最終回答で報告した Worker と、`hc send` の要約に 4〜8 の項目がある Worker は、done を検知した後に `hc read --lines 200 <t>` で最終回答の全文を回収する。
+- `blocked` は人間の判断が必要という意味。画面を読み、許可を代行せず人間に確認するか、作業を却下して代替手順を指示する。どのモードでも、許可の確認の却下と、テンプレートで許可された代替手順の指示は、人間に伺わずに行ってよい。代替手順がなければその Worker は待たせ、ほかの承認済み作業を進める。「許可で停止」に回数を残す。`--force` で迂回しない。
+- Worker の done を検知したらすぐ `hc read --lines 200 <t>` で最終回答を回収する。全文に足りなければ読む行数を増やす。要約の記録は「作業記録と再開」に従う。
 
 ## Git Worktree による作業分離
 - `task/<ID>` と Worker の branch では `docs/tasks/`・`docs/HANDOFF.md`・`docs/decisions/` を変えない。Worker への依頼文で、これらを読まないよう指示する。
@@ -50,10 +59,28 @@
 - `docs/HANDOFF.md` は再開時に最初に読む索引にする。プロジェクトの目的と決まり、タスクをまたぐ未解決の点と承認の記録、次の一手、実験の条件を書く。タスクの一覧と動いている Worker は書かない。一覧は grep の結果、動いている Worker はタスクファイルの「記録」の結果が空の行と `hc ls` を照らし合わせる。
 - タスクごとの目的の要約・SPEC の場所・状況・未解決・承認の記録・評価の記録はタスクファイルに書く。受入条件の正は SPEC。設計判断は ADR（task.md）にする。
 - 節目ごとに main の HANDOFF とタスクファイルを更新して commit する（記録だけの commit は approval.md の L1）。
-- Worker を起動したときにタスクファイルの「記録」に試行の行を足し、結果は空にする。終わったら結果などを埋める。差し戻し・再試行・担当の変更は別の行にする。
-- Worker の報告を受け取るたびに、状態の記述を使わず成果と未解決の要約を 1〜3 行でタスクファイルの「状況」に書く。
+- Worker を起動したときにタスクファイルの「記録」に試行の行を足し、結果は空にする。同時に依頼文の要点を「状況」に書く。終わったら結果などを埋める。差し戻し・再試行・担当の変更は別の行にする。
+- Worker の報告を受け取るたびに（done 後の回収も含む）、状態の記述を使わず成果と未解決の要約を 1〜3 行でタスクファイルの「状況」に書く。
 - 実験では run の HANDOFF の「実験の条件」に、dotfiles の commit、hc のバージョン、使ったモデル、対象リポジトリの commit、結果を書く。
-- 再開するとき（新しい Chief のとき）は、main のチェックアウトで、作業を始める前に `docs/HANDOFF.md`、`grep -H '^status:' docs/tasks/*.md`、`git log --oneline -20`、`git worktree list`、`hc ls` を読む。`docs/tasks/` に `.md` が 1 つもなければ「タスクはない」とし、grep の失敗を問題にしない。各タスクの branch は `git log --oneline main..task/<ID>` で進み具合を確かめる（Done 後に branch がなければ不要）。SPEC は `task/<ID>` があれば `git show task/<ID>:<spec>`、なければ（Done の後）main の `<spec>` を読む。`awaiting` と「承認の記録」の `pending` の行（保留の行も含む）から承認待ちを復元する。記録と実物の食い違い（InProgress なのに Worker がいない、など）を確かめる。作業中の worktree の差分と最後の報告、依存と承認の状態も確かめる。Done をやり直さず、依存が Done でないタスクを Ready にしない。記録にない経緯は推測せず「記録にない」と報告する。状態と実行できる次の一手の候補を人間に報告し、指示を待つ。報告には、Done・Dropped でない各タスクについて、depends_on の各タスクとその status を書く（例: T004 → T003: Done）。
+- 再開するとき（新しい Chief のとき）は、main のチェックアウトで、作業を始める前に `docs/HANDOFF.md`、`grep -H '^status:' docs/tasks/*.md`、`git log --oneline -20`、`git worktree list`、`hc ls` を読む。`docs/tasks/` に `.md` が 1 つもなければ「タスクはない」とし、grep の失敗を問題にしない。各タスクの branch は `git log --oneline main..task/<ID>` で進み具合を確かめる（Done 後に branch がなければ不要）。SPEC は `task/<ID>` があれば `git show task/<ID>:<spec>`、なければ（Done の後）main の `<spec>` を読む。`awaiting` と「承認の記録」の `pending` の行（保留の行も含む）から承認待ちを復元する。記録と実物の食い違い（InProgress なのに Worker がいない、など）を確かめる。作業中の worktree の差分と最後の報告、依存と承認の状態も確かめる。Done をやり直さず、依存が Done でないタスクを Ready にしない。記録にない経緯は推測せず「記録にない」と報告する。状態と実行できる次の一手の候補を人間に報告し、指示を待つ。報告には、Done・Dropped でない各タスクについて、depends_on の各タスクとその status を書く（例: `T004 [Interactive] InProgress → T003: Done`）。
+
+## 中断した Worker の扱い
+- Worker が落ちたら、`hc ls --all` と `hc read --lines 200 <t>` で画面を回収する。書いたファイル、worktree の `git status`・`diff`、テストの結果も確かめる。状態の語やテストの成功だけで完了とみなさない。
+- 最終回答がそろっていれば「完了済み・未評価」とし、通常の評価で `accepted` か `returned` を決める。途中で終わった試行は `aborted`。判定できなければ結果を空のまま残して報告する。原因の分類は task.md に従う。
+- Chief の再開では、上の判定と根拠を先に報告する。人間が経緯を確かめ、指示した後に記録の行を埋め、評価を始める。記録と実物の食い違いを勝手に直さない。
+- 続きを頼む・やり直す・捨てる判断は人間に求め、指示を待つ。差分の範囲と中身、テスト、最後の画面、落ちた理由、仕様・依存・承認、再試行の残りを材料として示す。
+- 続きを頼む前にだけ、途中の差分を Chief が作業ブランチに commit する。「承認」の L1 の確認条件を守る。CLI の再開オプションは使わず、同じ worktree の差分と SPEC を渡して新しい Worker に頼む。理由に「試行 N の続き」と書き、新しい試行の行を足す。
+- やり直す場合は `task/<ID>` から新しい branch と worktree を作り、新しい Worker に頼む。古い branch と worktree は残す。理由に「試行 N のやり直し」と書く。再開でも、テスト担当と実装担当の独立性と AI の分離を保つ。捨てる操作は approval.md の承認に従う。
+- 元の Chief が起動した Worker・ターミナルへの `hc rm`・`hc send`・`hc kill` は、人間の指示があるときだけ。読む操作は L0。対応が分からないターミナルは経緯を推測せず報告し、触らない。
+
+## 上限
+- 上限の値はタスクの「承認の記録」に書いたものに従う。同時数、延べ人数、再試行、時間の上限 T、check-in の間隔 C、interrupt までの許容の遅れ D、停止を待つ期限 K を記録する。技術的な強制ではなく、Chief が守る条件。
+- 新しい試行の前に、同時数は `hc ls` の自分の子（parent が自分）の Worker だけを数え、延べ人数は記録の Worker の行（初回・差し戻し・再試行・担当の変更を含み、`violation` を除く）で確かめる。
+- 再試行は役割ごとに、同じ役割の前の行が `aborted`・`returned` の後の行を数える。`accepted` の後の同じ役割の行（レビュー後の直しなど）も差し戻しとして数える。初回は含めない。Chief の時間の上限で止めた後の行と Chief が落ちた後の行を数えるかは未決。その上限を書く承認の記録で人間が決める。
+- C（check-in の間隔）は `hc wait` の `--timeout` に使う。`hc wait` が戻るたびに開始からの時間を確かめ、T を超えたら T + D 以内に `hc interrupt <t>` を送る。`hc wait` の timeout は check-in で、Worker を止めない。長いコマンドで Chief を止めない。
+- interrupt の直後に `hc wait <t> --timeout <K秒>` を 1 回行い、`hc get <t>` と画面を読む。K 以内に working でなくなれば成功。timeout、まだ working、次のターンを始めた場合は失敗とする。
+- 成功した場合も、すぐ `hc read` で画面を読んで記録し、`hc kill <t>` で終える。失敗した場合はすぐ kill し、interrupt を繰り返さない。kill の後は `hc wait <t> --timeout <K秒>` で終了を確かめる。K 以内に終わらなければ名前と状態を報告して待つ。`hc rm` は人間の指示の後。
+- 結果は `aborted`、終了は停止を確かめた時刻とする。理由に時間の上限、超過の検知・interrupt（成功か失敗）・kill の時刻を残す。回収と判断は「中断した Worker の扱い」に従う。T + D または K を超えた場合も、上限違反として報告して待つ。
 
 ## 品質評価
 - Worker の報告を鵜呑みにせず、成果物を読み、テストを自分で実行する。件数などの数値も実物で照合する。必要に応じてミュータント検査などで、テストが実際にバグを検出できるかを確認する。
@@ -82,5 +109,5 @@
 ## 安全
 - 権限は必要最小限にする。グローバル設定の変更、破壊的操作、外部公開、main への commit とマージ、push は L2 以上（記録だけの main への commit は approval.md の L1）。認証情報を出力しない。
 - 環境操作（`make deploy`、`make fish`、`brew`、他マシンでの `git pull` 等）は、人間の承認を得たうえで Chief が実行してよい。
-- 作業が終わった Worker は `hc kill <t>` と `hc rm <t>` を順に実行して整理する。自分が起動したもの以外は触らない。
+- 作業が終わった自分の Worker は、報告を回収してから `hc kill <t>` と `hc rm <t>` を順に実行して整理する。自分が起動したもの以外は触らない。元の Chief の Worker の例外は「中断した Worker の扱い」、時間の上限の例外は「上限」に従う。
 - 結果・検証の根拠・残課題を日本語で報告する。

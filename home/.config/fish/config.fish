@@ -65,7 +65,8 @@ if command -q brew
 end
 
 # Devbox
-if type -q devbox
+# Skip until the Nix volume is mounted; otherwise devbox tries to install Nix.
+if type -q devbox; and test -d /nix/store
     devbox global shellenv | source
 end
 

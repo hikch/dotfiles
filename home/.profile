@@ -24,7 +24,8 @@ elif command -v brew >/dev/null 2>&1; then
 fi
 
 # Devbox global shellenv (if installed)
-if command -v devbox >/dev/null 2>&1; then
+# Skip until the Nix volume is mounted; otherwise devbox tries to install Nix.
+if command -v devbox >/dev/null 2>&1 && [ -d /nix/store ]; then
   # This profile needs POSIX shell syntax even when the login shell is fish.
   eval "$(SHELL=/bin/sh devbox global shellenv -q)"
 fi
