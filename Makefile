@@ -407,7 +407,7 @@ devbox-global-install:  ## Install global Devbox packages
 .PHONY: claude-mcp
 claude-mcp:  ## Setup Claude Code MCP servers
 	@echo "Setting up Claude Code MCP servers..."
-	@eval "$$(devbox global shellenv 2>/dev/null)" && \
+	@eval "$$(SHELL=/bin/sh devbox global shellenv 2>/dev/null)" && \
 	if command -v claude >/dev/null 2>&1; then \
 		claude mcp add --scope user playwright npx @playwright/mcp@latest 2>/dev/null || true; \
 		echo "MCP servers configured"; \
@@ -421,7 +421,7 @@ claude-mcp:  ## Setup Claude Code MCP servers
 .PHONY: agy-mcp
 agy-mcp:  ## Setup Antigravity CLI (agy) MCP servers
 	@echo "Setting up Antigravity CLI MCP servers..."
-	@eval "$$(devbox global shellenv 2>/dev/null)" && \
+	@eval "$$(SHELL=/bin/sh devbox global shellenv 2>/dev/null)" && \
 	if command -v agy >/dev/null 2>&1; then \
 		agy mcp add serena npx @serena-ai/mcp-server && \
 		agy mcp add playwright npx -y @playwright/mcp@latest && \
