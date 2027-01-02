@@ -26,7 +26,23 @@ SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd -P)
 HOME_DIR=$(cd "$SCRIPT_DIR/.." && pwd -P)
 ROOT_DIR=$(cd "$HOME_DIR/.." && pwd -P)
 
-SYS_PATH=/usr/bin:/bin:/usr/sbin:/sbin
+# Real tools come from the PATH the test was started with (NixOS has only env
+# and sh in /usr/bin and /bin). Fakes are always put before it.
+SYS_PATH=$PATH
+
+# path_without <cmd>: SYS_PATH without the directories that hold <cmd>
+path_without() {
+    _out=
+    _ifs=$IFS
+    IFS=:
+    for _d in $SYS_PATH; do
+        [ -n "$_d" ] || continue
+        if [ -x "$_d/$1" ] && [ ! -d "$_d/$1" ]; then continue; fi
+        _out="${_out:+$_out:}$_d"
+    done
+    IFS=$_ifs
+    printf '%s\n' "$_out"
+}
 FISH=${FISH:-$(command -v fish 2>/dev/null || true)}
 DASH=$(command -v dash 2>/dev/null || true)
 ZSH=$(command -v zsh 2>/dev/null || true)
@@ -421,13 +437,25 @@ EOF
     fi
 }
 
+# PATH without devbox: links to the tools that make and its recipes use, taken
+# from SYS_PATH (on NixOS devbox shares one bin directory with make, sh, ...,
+# so the directory itself cannot be left out)
+NODBX="$WORK/bin-nodevbox"
+mkdir "$NODBX"
+for _c in make sh bash env hostname uname grep egrep awk sed sort tr head tail cat \
+    echo printf test true false dirname basename mkdir rm ls pwd id expr which; do
+    _p=$(command -v "$_c" 2>/dev/null || true)
+    case "$_p" in /*) ln -s "$_p" "$NODBX/$_c" ;; esac
+done
+
 for _with in yes no; do
     _bin="$WORK/bin-dbx-$_with"
     _logd=$(new_dir "dbxlog-$_with")
     if [ "$_with" = yes ]; then fake_dl_bin "$_bin" devbox; else fake_dl_bin "$_bin"; fi
     SB=$(new_dir "dbxhome-$_with")
+    if [ "$_with" = yes ]; then _rest=$SYS_PATH; else _rest=$NODBX; fi
     RC=0
-    env -i HOME="$SB" PATH="$_bin:$SYS_PATH" FAKE_LOG_DIR="$_logd" \
+    env -i HOME="$SB" PATH="$_bin:$_rest" FAKE_LOG_DIR="$_logd" \
         make -C "$ROOT_DIR" devbox-install >"$LOG" 2>&1 || RC=$?
     if [ "$_with" = yes ]; then
         if [ "$RC" -eq 0 ] && [ ! -s "$_logd/download.log" ]; then
@@ -475,12 +503,18 @@ section "A5 deploy over fish's first-run skeleton"
 
 TEMPLATE="$WORK/fish-template"
 printf 'if status is-interactive\n    # Commands to run in interactive sessions can go here\nend\n' >"$TEMPLATE"
-_sum=$(shasum -a 256 "$TEMPLATE" | cut -d' ' -f1)
+# Fixture check without a checksum tool: the same text built another way
+# (line by line, 4 leading spaces on line 2), same size as the SPEC (87 bytes).
+{
+    echo 'if status is-interactive'
+    echo '    # Commands to run in interactive sessions can go here'
+    echo 'end'
+} >"$WORK/fish-template.check"
 _size=$(wc -c <"$TEMPLATE" | tr -d ' ')
-if [ "$_sum" = b9785fecbd6437fc391dc9a7190b0e24b6b1b43f19838abd0c0d7b0a75962971 ] && [ "$_size" = 87 ]; then
-    pass "A5 fixture: template is 87 bytes with the SPEC sha256"
+if cmp -s "$TEMPLATE" "$WORK/fish-template.check" && [ "$_size" = 87 ]; then
+    pass "A5 fixture: template is the SPEC's 87-byte skeleton"
 else
-    fail "A5 fixture: template is $_size bytes, sha256 $_sum (test bug)"
+    fail "A5 fixture: template is $_size bytes or differs from the SPEC text (test bug)"
 fi
 
 FISH_REL=.config/fish
