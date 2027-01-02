@@ -770,6 +770,7 @@ check "d: notification has top-3 processes" \
     eval 'payload_has BigSyncer && payload_has Transmission && payload_has "Chrome Helper"'
 check "d: notification has only top 3 (no 4th: tailscaled)" payload_lacks tailscaled
 check "d: notification has runbook path" payload_has runbooks/imac-wifi-slow.md
+check "d: notification has no old docs/ runbook path" payload_lacks docs/runbooks/
 for S in "$SSID" "$BSSID" "$WIFI_MAC" "$WIFI_IP"; do
     check "d: no '$S' in the notification" payload_lacks "$S"
 done
