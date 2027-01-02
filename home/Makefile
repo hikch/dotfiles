@@ -494,7 +494,12 @@ vim: ## Install vim plug-ins
 	if [ ! -f "$$dein_dir/autoload/dein.vim" ]; then \
 		GIT_TERMINAL_PROMPT=0 git clone https://github.com/Shougo/dein.vim.git "$$dein_dir" || exit 1; \
 	fi; \
-	vim -c 'call dein#recache_runtimepath()' -c 'q'
+	set --; \
+	if [ ! -t 0 ] || [ ! -t 1 ]; then \
+		set -- -es -u "$$HOME/.vimrc"; \
+		exec </dev/null; \
+	fi; \
+	vim "$$@" -c 'call dein#recache_runtimepath()' -c 'q'
 
 
 .PHONY: fish
