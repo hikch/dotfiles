@@ -508,7 +508,7 @@ fish: ## Install fish plug-ins & Add direnv hook
 	confdir="$$HOME/.config/fish/conf.d"; \
 	protected="z.fish fzf.fish"; \
 	if [ -d "$$confdir" ]; then \
-		backup_dir=$$(mktemp -d "$$confdir/.dotfiles-fisher.XXXXXX") || exit 1; \
+		backup_dir=$$(mktemp -d) || exit 1; \
 		trap 'rc=$$?; \
 			for name in $$protected; do \
 				saved="$$backup_dir/$$name"; \
@@ -530,7 +530,7 @@ fish: ## Install fish plug-ins & Add direnv hook
 		done; \
 	fi; \
 	if "$$FISH" -c "type -q fisher" 2>/dev/null; then \
-		"$$FISH" -c "fisher update" || exit $$?; \
+		"$$FISH" -c "fisher update" || true; \
 	else \
 		"$$FISH" -c "curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher" || exit $$?; \
 	fi; \
