@@ -228,9 +228,9 @@ doctor/ssh:  ## Check SSH configuration and permissions
 .PHONY: homebrew
 homebrew:  ## Install homebrew packages
 ifeq  "$(OSNAME)" "Darwin"
-	@{ $(FIND_BREW); } >/dev/null || \
+	{ $(FIND_BREW); } >/dev/null || \
 		/bin/bash -c "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-	@$(BREW_ENV) && { "$$brew_bin" bundle --file="./.Brewfile" 2>&1 || true; }
+	$(BREW_ENV) && { "$$brew_bin" bundle --file="./.Brewfile" 2>&1 || true; }
 endif
 
 # ---- Brew bundle operations ----
