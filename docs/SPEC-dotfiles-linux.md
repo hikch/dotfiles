@@ -22,6 +22,8 @@
 - E6 `home/.vim/rc/dein.toml` の `junegunn/fzf` の `build = "./install --all"`: dein が初めてこのプラグインを入れるとき、fzf のインストーラーが `~/.bashrc` に `[ -f ~/.fzf.bash ] && source ~/.fzf.bash` を足し（リンクを通してリポジトリの `home/.bashrc` が変わる）、`~/.config/fish/functions/fish_user_key_bindings.fish` のリンクを実体のファイルに置き換えて `fzf --fish | source` を足す。そのあとの deploy が「exists as real file/dir」で止まる（dev-server の `make init` で発生。新しいマシンや dein のキャッシュを消した後は macOS でも同じ）。fzf のインストーラーの標準のオプションで、シェルの設定ファイルを変えないようにする（fzf の本体は devbox にもある）。
 - E7 `home/Makefile` の `fish`: fisher がすでにあると最初に `fisher update` を実行し、dotfiles が管理する `conf.d/z.fish`・`conf.d/fzf.fish`（リンクの先はリポジトリ）を上流の版で上書きする。後ろの退避と復元は上書きの後の版をしまうので戻らない。2 回目以降の `make fish` で、リポジトリの版（Universal Variables を使わない設定）が上流の版に変わる（dev-server で発生。macOS でも同じ）。fisher の操作の全体で、管理しているファイルを守る。
 
+- E8 `home/.vim/rc/dein.toml` の YankRing の `let g:yankring_history_dir = '~/tmp'`: `~/tmp` がない新しいマシンでは「E482: Can't create file ~/tmp/yankring_history_v2.txt」になり、vim が確認の表示で止まる（dev-server の 2 回目の `make init` で発生）。`~/tmp` があるときだけ使う（macOS の動作は変えない。ディレクトリは作らない）。
+
 ### L: Linux 対応
 - L1 ルートの `Makefile` の `SHELL := /bin/bash`: NixOS には `/bin/bash` がなく、bootstrap と `make deploy` が止まる（`make: /bin/bash: No such file or directory`）。bash を PATH から探す。macOS では今と同じ bash を使う。
 - L2 ログインシェルが fish だと、deploy の前に fish が `~/.config/fish/config.fish`（下の雛形）と空のディレクトリ（`conf.d`・`functions`・`completions`）を作り、deploy が「exists as real file/dir」で止まる。
@@ -60,7 +62,7 @@
 - A9（L6）: Linux で `devbox global install` が成功する。macOS（MacBook）の `devbox global install` で `mas` が引き続き入る（Chief が確かめる）。
 - A10（L7・L8）: git が `~/.gitignore_global` を読む。`make test` が macOS と Linux で通る。
 - A11: dev-server で、空のホームに近い状態から bootstrap → `make init` 相当（deploy、fish、devbox global）→ 再実行が成功し、2 回目で変化がない（Chief が確かめる）。
-- A13（E5）: `make vim` は端末がなくても動き、`~/.vimrc` のリンクを変えない。
+- A13（E5・E8）: `make vim` は端末がなくても（標準入力が端末でなくても）止まらずに終わり、`~/.vimrc` のリンクを変えない。dev-server の 1 回目の `make init` では、最後の `vim -c 'call dein#recache_runtimepath()' -c 'q'` が確認の表示で止まり、「Vim: Error reading input, exiting...」で失敗した。
 - A14（L9）: `SHELL` が fish でも `make claude-mcp`・`make agy-mcp` の shellenv が壊れない。
 - A15（E6・E7）: dev-server で `make init` と `make fish` を 2 回ずつ実行しても、リポジトリの追跡ファイルが変わらず（`git status` が空）、次の `make deploy` が成功する（Chief が確かめる）。
 - A12: 既存の macOS の deploy の結果（リンクの一覧）が変わらない（`make deploy/dry-run` の比較、Chief が確かめる）。
