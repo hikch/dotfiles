@@ -18,6 +18,7 @@
 - E2 `home/Makefile`: `grep -v '^\#'`（HOST_CANDIDATES）で GNU grep が `stray \ before #` の警告を出す。
 - E3 ルートの `Makefile`: Homebrew のターゲットが `/opt/homebrew/bin/brew` を決め打ちしている。Intel Mac（`/usr/local`）では `make homebrew`・`make init` が Homebrew のインストーラーを走らせ、`brew/*` は brew を見つけられない。既にある brew（`/opt/homebrew`、`/usr/local`、PATH の順）を使い、どれもないときだけ Homebrew を入れる（Darwin だけ）。
 - E4 ルートの `Makefile` の `devbox-install`: devbox がすでに PATH にあっても、毎回インストーラー（`curl | bash`）を走らせる。すでにあれば何もしない。
+- E5 `home/Makefile` の `vim`: dein の最新のインストーラー（`installer.sh`）を引数なしで実行している。インストーラーは引数がないと vim と neovim のどちらかを対話で尋ね、端末がないと「Failed to generate 'none' file」で失敗する（dev-server の `make init` で発生）。対話で vim を選ぶと、`KEEP_CONFIG=yes` の既定の動作で `~/.vimrc`（dotfiles へのリンク）を `~/.vimrc.pre-dein-vim` に移し、見本の `.vimrc` で上書きする（macOS でも同じ）。`.vimrc` が必要とするのは `~/.cache/dein/repos/github.com/Shougo/dein.vim` の dein.vim だけなので、インストーラーを使わず git で clone する。`~/.vimrc` を書き換えない。あとの `dein#recache_runtimepath()` は今のまま。
 
 ### L: Linux 対応
 - L1 ルートの `Makefile` の `SHELL := /bin/bash`: NixOS には `/bin/bash` がなく、bootstrap と `make deploy` が止まる（`make: /bin/bash: No such file or directory`）。bash を PATH から探す。macOS では今と同じ bash を使う。
@@ -36,6 +37,7 @@
 - L6 devbox global の `devbox.json` の `mas`: macOS 専用で、Linux の `devbox global install` が「not available on the requested hostPlatform」で止まる。devbox の `platforms` で macOS だけにする。`devbox.lock` の `mas@latest` はそのまま使える形にする（macOS の lock を壊さない）。`mas` を外すと残りの 28 個は x86_64-linux で入り、fish から使えた。
 - L7 `home/.gitconfig` の `excludesfile = /Users/hu/.gitignore_global`: Linux では存在しないパス。`~/.gitignore_global` にする（git は `~` を展開する）。
 - L8 `home/tests/test_deploy.sh` の `#!/bin/bash`: NixOS では実行できない。`#!/usr/bin/env bash` にするなど、macOS と Linux の両方で `make test` が動くようにする。
+- L9 ルートの `Makefile` の `claude-mcp`・`agy-mcp`: レシピの bash で `eval "$(devbox global shellenv 2>/dev/null)"` を実行する。環境の `SHELL` が fish だと fish の書き方が出て壊れる（L4 と同じ）。POSIX の書き方で出させる。
 
 ### 変えないもの（Linux では使えないが、今のままでよい）
 - `credential.helper = osxkeychain`（Linux では GitHub 以外の HTTPS の認証で警告が出るだけ。GitHub は T005 の gh）。
@@ -56,4 +58,6 @@
 - A9（L6）: Linux で `devbox global install` が成功する。macOS（MacBook）の `devbox global install` で `mas` が引き続き入る（Chief が確かめる）。
 - A10（L7・L8）: git が `~/.gitignore_global` を読む。`make test` が macOS と Linux で通る。
 - A11: dev-server で、空のホームに近い状態から bootstrap → `make init` 相当（deploy、fish、devbox global）→ 再実行が成功し、2 回目で変化がない（Chief が確かめる）。
+- A13（E5）: `make vim` は端末がなくても動き、`~/.vimrc` のリンクを変えない。
+- A14（L9）: `SHELL` が fish でも `make claude-mcp`・`make agy-mcp` の shellenv が壊れない。
 - A12: 既存の macOS の deploy の結果（リンクの一覧）が変わらない（`make deploy/dry-run` の比較、Chief が確かめる）。
