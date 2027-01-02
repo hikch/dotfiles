@@ -437,12 +437,23 @@ EOF
     fi
 }
 
+# PATH without devbox: links to the tools that make and its recipes use, taken
+# from SYS_PATH (on NixOS devbox shares one bin directory with make, sh, ...,
+# so the directory itself cannot be left out)
+NODBX="$WORK/bin-nodevbox"
+mkdir "$NODBX"
+for _c in make sh bash env hostname uname grep egrep awk sed sort tr head tail cat \
+    echo printf test true false dirname basename mkdir rm ls pwd id expr which; do
+    _p=$(command -v "$_c" 2>/dev/null || true)
+    case "$_p" in /*) ln -s "$_p" "$NODBX/$_c" ;; esac
+done
+
 for _with in yes no; do
     _bin="$WORK/bin-dbx-$_with"
     _logd=$(new_dir "dbxlog-$_with")
     if [ "$_with" = yes ]; then fake_dl_bin "$_bin" devbox; else fake_dl_bin "$_bin"; fi
     SB=$(new_dir "dbxhome-$_with")
-    if [ "$_with" = yes ]; then _rest=$SYS_PATH; else _rest=$(path_without devbox); fi
+    if [ "$_with" = yes ]; then _rest=$SYS_PATH; else _rest=$NODBX; fi
     RC=0
     env -i HOME="$SB" PATH="$_bin:$_rest" FAKE_LOG_DIR="$_logd" \
         make -C "$ROOT_DIR" devbox-install >"$LOG" 2>&1 || RC=$?
