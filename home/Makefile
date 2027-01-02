@@ -489,10 +489,12 @@ doctor/symlinks:  ## Check symlink integrity
 
 .PHONY: vim
 vim: ## Install vim plug-ins
-	@which vim || exit 0; \
-	rm -rf ~/.cache/dein/repos/github.com/Shougo/dein.vim; \
-	curl -fsSL https://raw.githubusercontent.com/Shougo/dein-installer.vim/master/installer.sh > installer.sh && sh ./installer.sh ~/.cache/dein && rm installer.sh
-	which vim && vim -c 'call dein#recache_runtimepath()' -c 'q'
+	@command -v vim >/dev/null 2>&1 || exit 0; \
+	dein_dir="$$HOME/.cache/dein/repos/github.com/Shougo/dein.vim"; \
+	if [ ! -f "$$dein_dir/autoload/dein.vim" ]; then \
+		GIT_TERMINAL_PROMPT=0 git clone https://github.com/Shougo/dein.vim.git "$$dein_dir" || exit 1; \
+	fi; \
+	vim -c 'call dein#recache_runtimepath()' -c 'q'
 
 
 .PHONY: fish
