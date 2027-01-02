@@ -126,6 +126,7 @@ make brew/dump-actual          # 現在の状態をBrewfile.actualにスナッ�
 - デフォルト：全て除外
 - 例外：自作スクリプト（例：`.local/bin/`）
 - Devbox：現在`.local/share/devbox/global/default/`を`PARTIAL_LINKS`で管理
+  - 共有の`devbox.json`と`devbox.lock`のパッケージ追加・削除と`devbox global update`はMacBookのみ。他のマシン（Linux、`hosts/iMac-2020`に別設定があるiMac）は`devbox global install`のみとし、lockの変更はコミットしない。
 
 完全なホワイトリスト設定は`.config/.gitignore`を参照してください。
 

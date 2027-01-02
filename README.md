@@ -112,6 +112,7 @@ This repository follows a strict **whitelist approach** for managing configurati
 - Default: Exclude everything
 - Exception: Self-written scripts (e.g., `.local/bin/`)
 - Devbox: Currently managed via `PARTIAL_LINKS` for `.local/share/devbox/global/default/`
+  - For shared `devbox.json` and `devbox.lock`, add/remove packages and run `devbox global update` only on MacBook. Elsewhere (Linux, iMac with its own `hosts/iMac-2020` config), only run `devbox global install` and leave lock changes uncommitted.
 
 See `.config/.gitignore` for the complete whitelist configuration.
 
