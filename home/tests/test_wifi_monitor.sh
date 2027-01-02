@@ -32,6 +32,11 @@
 # No real network access is made (unknown curl URLs are refused and reported).
 set -eu
 
+if [ "$(uname -s)" != Darwin ]; then
+    echo "skip: test_wifi_monitor.sh (wifi-monitor is macOS only: it uses networksetup)"
+    exit 0
+fi
+
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd -P)
 HOME_DIR=$(cd "$SCRIPT_DIR/.." && pwd -P)
 IMPL="$HOME_DIR/bin/wifi-monitor"
